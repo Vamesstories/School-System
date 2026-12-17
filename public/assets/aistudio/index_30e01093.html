@@ -1,0 +1,2505 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduCore SMS — Role-Based Access Control System</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #334155; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #reportCardPrintArea, #reportCardPrintArea * { visibility: visible; }
+      #reportCardPrintArea {
+        position: fixed; left: 0; top: 0; width: 100%; background: white !important; color: black !important; padding: 24px;
+      }
+      #certPrintArea, #certPrintArea * { visibility: visible; }
+      #certPrintArea {
+        position: fixed; left: 0; top: 0; width: 100%; background: white !important; color: black !important; padding: 40px;
+      }
+      #payslipPrintArea, #payslipPrintArea * { visibility: visible; }
+      #payslipPrintArea {
+        position: fixed; left: 0; top: 0; width: 100%; background: white !important; color: black !important; padding: 32px;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200">
+  <!-- LOGIN PORTAL OVERLAY -->
+  <div id="loginScreen" class="hidden min-h-screen bg-gradient-to-br from-slate-100 via-indigo-50/40 to-slate-200 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/30 flex items-center justify-center p-4">
+    <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden fade-in">
+      <!-- Left: Login Form -->
+      <div class="lg:col-span-5 p-8 sm:p-10 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center gap-3 mb-8">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-600 to-indigo-500 text-white flex items-center justify-center shadow-lg shadow-brand-500/25">
+              <i class="fa-solid fa-shield-halved text-lg"></i>
+            </div>
+            <div>
+              <div id="loginBrandName" class="font-extrabold text-xl tracking-tight">EduCore <span class="text-brand-600 dark:text-brand-400">SMS</span></div>
+              <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Role-Based Access Control Portal</div>
+            </div>
+          </div>
+
+          <h1 class="text-2xl font-bold tracking-tight mb-1.5">Sign in to your account</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mb-6">Access is strictly scoped to your assigned role and permissions.</p>
+
+          <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Email Address</label>
+              <div class="relative">
+                <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                <input id="loginEmail" type="email" required placeholder="you@educore.edu"
+                  class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Password</label>
+              <div class="relative">
+                <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                <input id="loginPassword" type="password" required placeholder="••••••••"
+                  class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition" />
+              </div>
+            </div>
+            <div id="loginError" class="hidden text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800/40 rounded-xl px-3.5 py-2.5"></div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-md shadow-brand-500/25 transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-right-to-bracket"></i> Sign In
+            </button>
+          </form>
+        </div>
+
+        <div class="mt-8 pt-5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+          <span><i class="fa-solid fa-database mr-1 text-emerald-500"></i> localStorage RBAC</span>
+          <button onclick="toggleDarkMode()" class="hover:text-brand-600 font-medium flex items-center gap-1.5">
+            <i class="fa-solid fa-circle-half-stroke"></i> Toggle Theme
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Quick-Login Demo Account Cards -->
+      <div class="lg:col-span-7 bg-slate-50 dark:bg-slate-800/40 p-8 sm:p-10 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-bold">Quick-Login Demo Accounts</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Click any card to sign in instantly and test its RBAC scope.</p>
+          </div>
+          <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">5 Roles</span>
+        </div>
+        <div id="demoAccountCards" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="appShell" class="hidden min-h-screen flex">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-30 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+      <div class="h-16 px-5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-500 text-white flex items-center justify-center shadow-md shadow-brand-500/20">
+            <i class="fa-solid fa-graduation-cap text-base"></i>
+          </div>
+          <div>
+            <div id="sidebarBrandName" class="font-bold text-base tracking-tight leading-tight">EduCore <span class="text-brand-600 dark:text-brand-400">SMS</span></div>
+            <div id="sidebarSchoolYear" class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">2026 • Term 1</div>
+          </div>
+        </div>
+        <button class="lg:hidden text-slate-400 hover:text-slate-600" onclick="toggleSidebar(false)">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Permission-Filtered Nav Links -->
+      <nav id="sidebarNav" class="flex-1 overflow-y-auto px-3 py-4 space-y-1"></nav>
+
+      <!-- Active User & Logout -->
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 flex items-center gap-3">
+          <div id="sidebarAvatar" class="w-9 h-9 rounded-full bg-brand-100 dark:bg-brand-900/50 text-brand-700 dark:text-brand-300 flex items-center justify-center font-bold text-xs shrink-0">AD</div>
+          <div class="min-w-0 flex-1">
+            <div id="sidebarUserName" class="text-xs font-semibold truncate">User</div>
+            <span id="sidebarRoleBadge" class="inline-block mt-0.5 text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-brand-100 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">Admin</span>
+          </div>
+        </div>
+        <button onclick="logout()" class="w-full py-2 px-3 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20 flex items-center justify-center gap-2 transition">
+          <i class="fa-solid fa-right-from-bracket"></i> Sign Out
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Wrapper -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Impersonation Banner -->
+      <div id="impersonationBanner" class="hidden bg-amber-500 text-slate-950 px-4 py-1.5 text-xs font-semibold flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-user-secret"></i>
+          <span id="impersonationText">Impersonating user...</span>
+        </div>
+        <button onclick="stopImpersonating()" class="px-2.5 py-0.5 rounded-lg bg-slate-950 text-white hover:bg-slate-800 transition">Exit Impersonation</button>
+      </div>
+
+      <!-- Top Header Bar -->
+      <header class="sticky top-0 z-20 h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 lg:px-6 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 flex-1 min-w-0">
+          <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Open menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="relative flex-1 max-w-md hidden sm:block">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input id="globalSearchInput" type="text" placeholder="Search authorized records..." oninput="handleGlobalSearch(this.value)"
+              class="w-full pl-9 pr-4 py-2 text-sm bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-brand-500 focus:bg-white dark:focus:bg-slate-900 rounded-xl outline-none transition" />
+            <div id="globalSearchResults" class="hidden absolute left-0 right-0 top-full mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl max-h-80 overflow-y-auto z-50"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Admin-Only Quick Impersonate / Switch Account -->
+          <div id="impersonateWrap" class="hidden items-center gap-1.5 bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 rounded-xl">
+            <i class="fa-solid fa-user-secret text-xs text-amber-600 dark:text-amber-400"></i>
+            <select id="impersonateSelect" onchange="handleImpersonateSelect(this.value)" class="bg-transparent text-xs font-semibold outline-none cursor-pointer pr-1">
+              <option value="" class="dark:bg-slate-900">Impersonate...</option>
+            </select>
+          </div>
+
+          <!-- Notifications Bell -->
+          <div class="relative">
+            <button onclick="toggleNotifications()" class="relative p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Notifications">
+              <i class="fa-regular fa-bell text-base"></i>
+              <span id="notifDot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900"></span>
+            </button>
+            <div id="notifDropdown" class="hidden absolute right-0 top-full mt-2 w-80 max-w-[90vw] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl z-50 overflow-hidden">
+              <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <span class="font-semibold text-sm">Notifications</span>
+                <button onclick="markNotificationsRead()" class="text-xs text-brand-600 dark:text-brand-400 hover:underline">Mark all read</button>
+              </div>
+              <div id="notifList" class="divide-y divide-slate-100 dark:divide-slate-800 max-h-72 overflow-y-auto"></div>
+            </div>
+          </div>
+
+          <!-- Theme Toggle -->
+          <button onclick="toggleDarkMode()" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Toggle Theme">
+            <i id="themeIcon" class="fa-regular fa-moon text-base"></i>
+          </button>
+
+          <!-- Logout Topbar -->
+          <button onclick="logout()" class="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition" title="Sign Out">
+            <i class="fa-solid fa-power-off text-sm"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main id="mainContent" class="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto fade-in"></main>
+    </div>
+  </div>
+
+  <!-- Modal Root -->
+  <div id="modalRoot" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div id="modalContent" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden fade-in"></div>
+  </div>
+
+  <!-- Drawer Root -->
+  <div id="drawerRoot" class="hidden fixed inset-0 z-50 flex justify-end bg-slate-900/50 backdrop-blur-sm" onclick="if(event.target===this) closeDrawer()">
+    <div id="drawerContent" class="bg-white dark:bg-slate-900 w-full max-w-xl h-full shadow-2xl flex flex-col overflow-y-auto fade-in"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm"></div>
+
+  <script>
+    // =========================================================================
+    // 1. RBAC CONSTANTS, MODULES & DEFAULT PERMISSIONS MATRIX
+    // =========================================================================
+    const STORAGE_KEY = 'educore_rbac_sms_v2';
+    const SESSION_KEY = 'educore_rbac_session_v2';
+
+    const ALL_MODULES = [
+      // Core
+      { id: 'dashboard',    label: 'Dashboard',          icon: 'fa-chart-pie',        group: 'Core' },
+      { id: 'notices',      label: 'Notice Board',       icon: 'fa-bullhorn',         group: 'Core' },
+      { id: 'calendar',     label: 'Events Calendar',    icon: 'fa-calendar-week',    group: 'Core' },
+      { id: 'messages',     label: 'Messages & PTM',     icon: 'fa-comments',         group: 'Core' },
+      // Academics
+      { id: 'students',     label: 'Students',           icon: 'fa-user-graduate',    group: 'Academics' },
+      { id: 'admissions',   label: 'Admissions CRM',     icon: 'fa-user-plus',        group: 'Academics' },
+      { id: 'classes',      label: 'Classes & Timetable',icon: 'fa-calendar-days',    group: 'Academics' },
+      { id: 'attendance',   label: 'Attendance',         icon: 'fa-clipboard-check',  group: 'Academics' },
+      { id: 'lms',          label: 'LMS & Assignments',  icon: 'fa-laptop-file',      group: 'Academics' },
+      { id: 'exams',        label: 'Exams & Grades',     icon: 'fa-award',            group: 'Academics' },
+      { id: 'library',      label: 'Library',            icon: 'fa-book-open',        group: 'Academics' },
+      // Operations
+      { id: 'finance',      label: 'Fees & Finance',     icon: 'fa-wallet',           group: 'Operations' },
+      { id: 'transport',    label: 'Transport & Fleet',  icon: 'fa-bus',              group: 'Operations' },
+      { id: 'hostel',       label: 'Hostel / Boarding',  icon: 'fa-bed',              group: 'Operations' },
+      { id: 'inventory',    label: 'Inventory & Assets', icon: 'fa-boxes-stacked',    group: 'Operations' },
+      // People & Welfare
+      { id: 'teachers',     label: 'Teachers & Staff',   icon: 'fa-chalkboard-user',  group: 'People & Welfare' },
+      { id: 'hr',           label: 'HR, Leave & Payroll',icon: 'fa-money-check-dollar',group: 'People & Welfare' },
+      { id: 'health',       label: 'Health & Clinic',    icon: 'fa-heart-pulse',      group: 'People & Welfare' },
+      { id: 'discipline',   label: 'Discipline & Merits',icon: 'fa-scale-balanced',   group: 'People & Welfare' },
+      { id: 'certificates', label: 'Certificates',       icon: 'fa-certificate',      group: 'People & Welfare' },
+      // System
+      { id: 'rbac',         label: 'Access Control',     icon: 'fa-shield-halved',    group: 'System' },
+      { id: 'settings',     label: 'Settings',           icon: 'fa-gear',             group: 'System' }
+    ];
+
+    const ROLES = ['admin', 'teacher', 'student', 'parent', 'bursar'];
+
+    const ROLE_META = {
+      admin:   { label: 'Administrator', badge: 'bg-brand-100 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300', icon: 'fa-user-shield', desc: 'Full system access & RBAC management' },
+      teacher: { label: 'Teacher',       badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300', icon: 'fa-chalkboard-user', desc: 'Classes, attendance & exam grading' },
+      student: { label: 'Student',       badge: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300', icon: 'fa-user-graduate', desc: 'Read-only personal academic portal' },
+      parent:  { label: 'Parent',        badge: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300', icon: 'fa-users', desc: 'Linked child progress, fees & notices' },
+      bursar:  { label: 'Bursar',        badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300', icon: 'fa-wallet', desc: 'Fees, invoices & payment management' }
+    };
+
+    // Each module permission object: { read, create, update, delete }
+    const full = () => ({ read: true, create: true, update: true, delete: true });
+    const ro   = () => ({ read: true, create: false, update: false, delete: false });
+    const none = () => ({ read: false, create: false, update: false, delete: false });
+
+    const DEFAULT_ROLE_PERMISSIONS = {
+      admin: {
+        dashboard: ro(), notices: full(), calendar: full(), messages: full(),
+        students: full(), admissions: full(), classes: full(), attendance: full(), lms: full(), exams: full(), library: full(),
+        finance: full(), transport: full(), hostel: full(), inventory: full(),
+        teachers: full(), hr: full(), health: full(), discipline: full(), certificates: full(),
+        rbac: full(), settings: full()
+      },
+      teacher: {
+        dashboard: ro(), notices: { read: true, create: true, update: false, delete: false }, calendar: ro(), messages: { read: true, create: true, update: true, delete: false },
+        students: ro(), admissions: none(), classes: { read: true, create: false, update: true, delete: false }, attendance: { read: true, create: true, update: true, delete: false }, lms: full(), exams: { read: true, create: true, update: true, delete: false }, library: ro(),
+        finance: none(), transport: ro(), hostel: none(), inventory: ro(),
+        teachers: none(), hr: { read: true, create: true, update: false, delete: false }, health: ro(), discipline: { read: true, create: true, update: true, delete: false }, certificates: none(),
+        rbac: none(), settings: none()
+      },
+      student: {
+        dashboard: ro(), notices: ro(), calendar: ro(), messages: ro(),
+        students: ro(), admissions: none(), classes: ro(), attendance: ro(), lms: { read: true, create: true, update: true, delete: false }, exams: ro(), library: ro(),
+        finance: ro(), transport: ro(), hostel: ro(), inventory: none(),
+        teachers: none(), hr: none(), health: ro(), discipline: ro(), certificates: ro(),
+        rbac: none(), settings: none()
+      },
+      parent: {
+        dashboard: ro(), notices: ro(), calendar: ro(), messages: { read: true, create: true, update: false, delete: false },
+        students: ro(), admissions: none(), classes: ro(), attendance: ro(), lms: ro(), exams: ro(), library: none(),
+        finance: ro(), transport: ro(), hostel: ro(), inventory: none(),
+        teachers: none(), hr: none(), health: ro(), discipline: ro(), certificates: ro(),
+        rbac: none(), settings: none()
+      },
+      bursar: {
+        dashboard: ro(), notices: { read: true, create: true, update: false, delete: false }, calendar: ro(), messages: { read: true, create: true, update: false, delete: false },
+        students: ro(), admissions: ro(), classes: none(), attendance: none(), lms: none(), exams: none(), library: none(),
+        finance: full(), transport: ro(), hostel: ro(), inventory: { read: true, create: true, update: true, delete: false },
+        teachers: none(), hr: { read: true, create: true, update: true, delete: false }, health: none(), discipline: none(), certificates: none(),
+        rbac: none(), settings: none()
+      }
+    };
+
+    const DEFAULT_USERS = [
+      { id: 'U1', name: 'Dr. Grace Ochieng', email: 'admin@educore.edu', password: 'admin123', role: 'admin', status: 'Active', linkedId: null },
+      { id: 'U2', name: 'Mr. Daniel Ochieng', email: 'teacher@educore.edu', password: 'teach123', role: 'teacher', status: 'Active', linkedId: 'T1' },
+      { id: 'U3', name: 'Brian Otieno', email: 'student@educore.edu', password: 'stud123', role: 'student', status: 'Active', linkedId: 'S1' },
+      { id: 'U4', name: 'Mary Otieno', email: 'parent@educore.edu', password: 'parent123', role: 'parent', status: 'Active', linkedId: 'S1' },
+      { id: 'U5', name: 'Mr. Samuel Kiprop', email: 'bursar@educore.edu', password: 'bursar123', role: 'bursar', status: 'Active', linkedId: null }
+    ];
+
+    const DEFAULT_STATE = {
+      activeTab: 'dashboard',
+      darkMode: false,
+      notificationsRead: false,
+      rolePermissions: structuredClone(DEFAULT_ROLE_PERMISSIONS),
+      users: structuredClone(DEFAULT_USERS),
+      auditLogs: [
+        { id: 'LOG-1', timestamp: '2026-12-17 08:30:12', user: 'System', role: 'admin', action: 'INIT', details: 'EduCore RBAC security policy initialized with 5 roles.' }
+      ],
+      settings: {
+        schoolName: 'EduCore Academy',
+        academicYear: '2026',
+        term: 'Term 1',
+        address: '142 Innovation Way, Kasipul, Kenya',
+        phone: '+254 700 123 456',
+        email: 'admin@educore.edu',
+        gradingScale: [
+          { letter: 'A', min: 80, gpa: 4.0 },
+          { letter: 'B', min: 70, gpa: 3.3 },
+          { letter: 'C', min: 60, gpa: 2.5 },
+          { letter: 'D', min: 50, gpa: 1.8 },
+          { letter: 'F', min: 0, gpa: 0.0 }
+        ]
+      },
+      classes: [
+        { id: 'C1', name: 'Class 10A', room: 'Block A - 101', teacherId: 'T1' },
+        { id: 'C2', name: 'Class 10B', room: 'Block A - 102', teacherId: 'T2' },
+        { id: 'C3', name: 'Class 11A', room: 'Block B - 201', teacherId: 'T3' },
+        { id: 'C4', name: 'Class 12A', room: 'Block C - 301', teacherId: 'T4' }
+      ],
+      teachers: [
+        { id: 'T1', empId: 'EMP-101', name: 'Mr. Daniel Ochieng', department: 'Mathematics', subject: 'Mathematics', email: 'teacher@educore.edu', phone: '+254 712 100 201', classes: ['Class 10A'], status: 'Active' },
+        { id: 'T2', empId: 'EMP-102', name: 'Mr. Daniel Kamau', department: 'Sciences', subject: 'Physics', email: 'd.kamau@educore.edu', phone: '+254 712 100 202', classes: ['Class 10B', 'Class 12A'], status: 'Active' },
+        { id: 'T3', empId: 'EMP-103', name: 'Ms. Amina Hassan', department: 'Languages', subject: 'English', email: 'a.hassan@educore.edu', phone: '+254 712 100 203', classes: ['Class 11A', 'Class 10A'], status: 'Active' },
+        { id: 'T4', empId: 'EMP-104', name: 'Mr. Kevin Njoroge', department: 'Humanities', subject: 'History', email: 'k.njoroge@educore.edu', phone: '+254 712 100 204', classes: ['Class 12A', 'Class 10B'], status: 'Active' }
+      ],
+      students: [
+        { id: 'S1', studentId: 'EDU-2026-001', name: 'Brian Otieno', className: 'Class 10A', guardian: 'Mary Otieno (+254 722 334 111)', email: 'student@educore.edu', dob: '2010-03-14', gender: 'Male', status: 'Active' },
+        { id: 'S2', studentId: 'EDU-2026-002', name: 'Faith Wanjiku', className: 'Class 10A', guardian: '+254 722 334 112', email: 'faith.w@educore.edu', dob: '2010-07-22', gender: 'Female', status: 'Active' },
+        { id: 'S3', studentId: 'EDU-2026-003', name: 'Mercy Akinyi', className: 'Class 10A', guardian: '+254 722 334 113', email: 'mercy.a@educore.edu', dob: '2010-01-09', gender: 'Female', status: 'Active' },
+        { id: 'S4', studentId: 'EDU-2026-004', name: 'Samuel Njoroge', className: 'Class 10B', guardian: '+254 722 334 114', email: 'samuel.n@educore.edu', dob: '2010-11-30', gender: 'Male', status: 'Active' },
+        { id: 'S5', studentId: 'EDU-2026-005', name: 'Sharon Chebet', className: 'Class 10B', guardian: '+254 722 334 115', email: 'sharon.c@educore.edu', dob: '2010-05-19', gender: 'Female', status: 'Active' },
+        { id: 'S6', studentId: 'EDU-2026-006', name: 'Ian Omondi', className: 'Class 11A', guardian: '+254 722 334 116', email: 'ian.o@educore.edu', dob: '2009-08-04', gender: 'Male', status: 'Active' },
+        { id: 'S7', studentId: 'EDU-2026-007', name: 'Diana Nyambura', className: 'Class 12A', guardian: '+254 722 334 119', email: 'diana.n@educore.edu', dob: '2008-09-15', gender: 'Female', status: 'Active' }
+      ],
+      timetable: {
+        'Class 10A': {
+          Monday:    [{ subject: 'Mathematics', teacher: 'Mr. Daniel Ochieng' }, { subject: 'English', teacher: 'Ms. Amina Hassan' }, { subject: 'Physics', teacher: 'Mr. Daniel Kamau' }, { subject: 'History', teacher: 'Mr. Kevin Njoroge' }, { subject: 'Chemistry', teacher: 'Mrs. Esther Mwangi' }, { subject: 'Sports', teacher: 'Coach Peter' }],
+          Tuesday:   [{ subject: 'English', teacher: 'Ms. Amina Hassan' }, { subject: 'Mathematics', teacher: 'Mr. Daniel Ochieng' }, { subject: 'Chemistry', teacher: 'Mrs. Esther Mwangi' }, { subject: 'Physics', teacher: 'Mr. Daniel Kamau' }, { subject: 'Computer Sci', teacher: 'Mr. Daniel Kamau' }, { subject: 'Library', teacher: 'Ms. Amina Hassan' }],
+          Wednesday: [{ subject: 'Physics', teacher: 'Mr. Daniel Kamau' }, { subject: 'History', teacher: 'Mr. Kevin Njoroge' }, { subject: 'Mathematics', teacher: 'Mr. Daniel Ochieng' }, { subject: 'English', teacher: 'Ms. Amina Hassan' }, { subject: 'Art & Design', teacher: 'Ms. Amina Hassan' }, { subject: 'Clubs', teacher: 'All Staff' }],
+          Thursday:  [{ subject: 'Mathematics', teacher: 'Mr. Daniel Ochieng' }, { subject: 'Chemistry', teacher: 'Mrs. Esther Mwangi' }, { subject: 'English', teacher: 'Ms. Amina Hassan' }, { subject: 'History', teacher: 'Mr. Kevin Njoroge' }, { subject: 'Physics', teacher: 'Mr. Daniel Kamau' }, { subject: 'Study Hall', teacher: 'Mr. Daniel Ochieng' }],
+          Friday:    [{ subject: 'History', teacher: 'Mr. Kevin Njoroge' }, { subject: 'English', teacher: 'Ms. Amina Hassan' }, { subject: 'Mathematics', teacher: 'Mr. Daniel Ochieng' }, { subject: 'Chemistry', teacher: 'Mrs. Esther Mwangi' }, { subject: 'Assembly', teacher: 'Principal' }, { subject: 'Sports', teacher: 'Coach Peter' }]
+        }
+      },
+      attendance: {
+        '2026-12-17': { 'Class 10A': { S1: 'Present', S2: 'Present', S3: 'Late' } },
+        '2026-12-16': { 'Class 10A': { S1: 'Present', S2: 'Absent', S3: 'Present' } },
+        '2026-12-15': { 'Class 10A': { S1: 'Present', S2: 'Present', S3: 'Present' } }
+      },
+      grades: {
+        'Term 1': {
+          S1: { Mathematics: 88, English: 84, Physics: 81, Chemistry: 79, History: 86 },
+          S2: { Mathematics: 92, English: 88, Physics: 85, Chemistry: 90, History: 87 },
+          S3: { Mathematics: 75, English: 82, Physics: 74, Chemistry: 78, History: 80 },
+          S4: { Mathematics: 64, English: 71, Physics: 69, Chemistry: 62, History: 74 },
+          S5: { Mathematics: 90, English: 88, Physics: 92, Chemistry: 87, History: 85 },
+          S6: { Mathematics: 76, English: 80, Physics: 73, Chemistry: 77, History: 82 },
+          S7: { Mathematics: 94, English: 91, Physics: 89, Chemistry: 93, History: 90 }
+        }
+      },
+      invoices: [
+        { id: 'INV-1001', studentId: 'S1', title: 'Term 1 Tuition & Lab Fee', amount: 45000, paid: 30000, dueDate: '2026-12-22' },
+        { id: 'INV-1002', studentId: 'S2', title: 'Term 1 Tuition & Lab Fee', amount: 45000, paid: 45000, dueDate: '2026-12-01' },
+        { id: 'INV-1003', studentId: 'S3', title: 'Term 1 Tuition & Lab Fee', amount: 45000, paid: 45000, dueDate: '2026-12-01' },
+        { id: 'INV-1004', studentId: 'S4', title: 'Term 1 Tuition & Boarding', amount: 62000, paid: 20000, dueDate: '2026-11-30' },
+        { id: 'INV-1005', studentId: 'S5', title: 'Term 1 Tuition & Lab Fee', amount: 45000, paid: 45000, dueDate: '2026-12-05' },
+        { id: 'INV-1006', studentId: 'S6', title: 'Term 1 Tuition & Exam Fee', amount: 48000, paid: 0, dueDate: '2026-12-10' }
+      ],
+      books: [
+        { id: 'B1', title: 'Foundations of Calculus', author: 'James Stewart', isbn: '978-1285741550', category: 'Mathematics', total: 12, available: 10 },
+        { id: 'B2', title: 'Things Fall Apart', author: 'Chinua Achebe', isbn: '978-0385474542', category: 'Literature', total: 15, available: 14 },
+        { id: 'B3', title: 'University Physics Vol. 1', author: 'Young & Freedman', isbn: '978-0135159552', category: 'Science', total: 8, available: 6 },
+        { id: 'B4', title: 'World History: Modern Era', author: 'Elisabeth Gaynor', isbn: '978-0133307023', category: 'History', total: 10, available: 10 }
+      ],
+      issuedBooks: [
+        { id: 'L1', bookId: 'B1', studentId: 'S1', issueDate: '2026-12-05', dueDate: '2026-12-19', returned: false },
+        { id: 'L2', bookId: 'B2', studentId: 'S3', issueDate: '2026-12-08', dueDate: '2026-12-22', returned: false }
+      ],
+      announcements: [
+        { id: 'A1', title: 'End of Term 1 Examinations Schedule', body: 'Final exams for Classes 10–12 begin Monday, January 11, 2027.', category: 'Academic', audience: 'All', date: '2026-12-16', author: 'Dr. Grace Ochieng' },
+        { id: 'A2', title: 'Urgent: Fee Clearance Reminder', body: 'All outstanding Term 1 fee balances should be settled before December 22.', category: 'Urgent', audience: 'Parents', date: '2026-12-12', author: 'Bursar Office' },
+        { id: 'A3', title: 'Annual Science & Innovation Fair', body: 'Register your robotics or chemistry project with the Science department by Friday.', category: 'Events', audience: 'Students', date: '2026-12-14', author: 'Mr. Daniel Ochieng' }
+      ],
+      events: [
+        { id: 'EV-1', date: '2026-12-19', title: 'Inter-School Athletics Meet', type: 'Sports', location: 'Main Stadium' },
+        { id: 'EV-2', date: '2026-12-22', title: 'Term 1 Fee Settlement Deadline', type: 'Finance', location: 'Bursar Office' },
+        { id: 'EV-3', date: '2027-01-06', title: 'Parent-Teacher Consultation', type: 'Meeting', location: 'Assembly Hall' },
+        { id: 'EV-4', date: '2027-01-11', title: 'End of Term 1 Exams', type: 'Academic', location: 'All Blocks' },
+        { id: 'EV-5', date: '2026-12-25', title: 'Christmas Holiday', type: 'Holiday', location: 'School Closed' }
+      ],
+      // 12. Admissions CRM
+      admissions: [
+        { id: 'APP-101', name: 'Kevin Mwenda', targetClass: 'Class 10A', guardian: 'John Mwenda (+254 711 222 333)', email: 'k.mwenda@mail.com', stage: 'Inquiry', date: '2026-12-14', notes: 'Interested in boarding option.' },
+        { id: 'APP-102', name: 'Brenda Cherono', targetClass: 'Class 10B', guardian: 'Alice Cherono (+254 722 444 555)', email: 'b.cherono@mail.com', stage: 'Applied', date: '2026-12-12', notes: 'Transfer transcripts attached.' },
+        { id: 'APP-103', name: 'Victor Oduor', targetClass: 'Class 11A', guardian: 'Peter Oduor (+254 733 666 777)', email: 'v.oduor@mail.com', stage: 'Interview', date: '2026-12-10', notes: 'Strong science background.' },
+        { id: 'APP-104', name: 'Lilian Mutua', targetClass: 'Class 10A', guardian: 'Grace Mutua (+254 701 888 999)', email: 'l.mutua@mail.com', stage: 'Accepted', date: '2026-12-08', notes: 'Offer letter sent.' }
+      ],
+      // 13. LMS Assignments
+      assignments: [
+        { id: 'ASG-1', title: 'Quadratic Equations Worksheet', subject: 'Mathematics', className: 'Class 10A', dueDate: '2026-12-21', maxMarks: 50, instructions: 'Solve problems 1-20 and show full working.', teacherId: 'T1' },
+        { id: 'ASG-2', title: 'Things Fall Apart Essay', subject: 'English', className: 'Class 10A', dueDate: '2026-12-23', maxMarks: 40, instructions: 'Write a 600-word thematic analysis essay.', teacherId: 'T3' },
+        { id: 'ASG-3', title: 'Ohm’s Law Lab Report', subject: 'Physics', className: 'Class 10B', dueDate: '2026-12-24', maxMarks: 30, instructions: 'Submit circuit diagrams and conclusion.', teacherId: 'T2' }
+      ],
+      submissions: [
+        { id: 'SUB-1', assignmentId: 'ASG-1', studentId: 'S1', submittedAt: '2026-12-16', content: 'https://docs.example.com/brian-math-hw', grade: 44, feedback: 'Great working on factorisation!' },
+        { id: 'SUB-2', assignmentId: 'ASG-1', studentId: 'S2', submittedAt: '2026-12-16', content: 'Completed all 20 problems cleanly.', grade: 48, feedback: 'Excellent accuracy.' }
+      ],
+      // 14. Transport & Fleet
+      vehicles: [
+        { id: 'BUS-1', regNo: 'KDA 452M', model: 'Isuzu NQR Bus', driver: 'Joseph Kariuki', phone: '+254 712 900 101', capacity: 51, route: 'Route A - Kasipul / Oyugis', stops: 'Oyugis Town (6:30 AM) → Ringa (6:50 AM) → School (7:15 AM)', assignedStudents: ['S1', 'S2'] },
+        { id: 'BUS-2', regNo: 'KDC 881P', model: 'Toyota Hiace Van', driver: 'Paul Ouma', phone: '+254 712 900 102', capacity: 14, route: 'Route B - Kadongo / Kendu', stops: 'Kadongo (6:40 AM) → Nyakwere (7:00 AM) → School (7:20 AM)', assignedStudents: ['S4'] }
+      ],
+      // 15. Hostel / Boarding
+      hostels: [
+        { id: 'HST-1', name: 'Victoria Boys Hall', type: 'Boys', warden: 'Mr. Kevin Njoroge', rooms: 10, capacity: 40, occupants: ['S1', 'S4', 'S6'] },
+        { id: 'HST-2', name: 'Kilimanjaro Girls Hall', type: 'Girls', warden: 'Ms. Amina Hassan', rooms: 12, capacity: 48, occupants: ['S2', 'S3', 'S5', 'S7'] }
+      ],
+      // 16. Health & Medical Clinic
+      healthRecords: [
+        { studentId: 'S1', bloodGroup: 'O+', allergies: 'None', emergencyContact: 'Mary Otieno (+254 722 334 111)', vaccinations: 'Up to date' },
+        { studentId: 'S2', bloodGroup: 'A+', allergies: 'Peanuts', emergencyContact: '+254 722 334 112', vaccinations: 'Up to date' },
+        { studentId: 'S4', bloodGroup: 'B+', allergies: 'Penicillin', emergencyContact: '+254 722 334 114', vaccinations: 'Tetanus Booster Due' }
+      ],
+      clinicVisits: [
+        { id: 'CV-1', studentId: 'S1', date: '2026-12-16', symptoms: 'Mild headache', treatment: 'Rest & Paracetamol 500mg', parentNotified: true },
+        { id: 'CV-2', studentId: 'S3', date: '2026-12-15', symptoms: 'Sprained ankle (PE)', treatment: 'Ice pack & bandage', parentNotified: true }
+      ],
+      // 17. HR, Leave Requests & Payroll
+      leaveRequests: [
+        { id: 'LV-1', userId: 'U2', staffName: 'Mr. Daniel Ochieng', type: 'Casual', fromDate: '2026-12-20', toDate: '2026-12-21', reason: 'Family commitment', status: 'Pending' },
+        { id: 'LV-2', userId: 'U5', staffName: 'Mr. Samuel Kiprop', type: 'Sick', fromDate: '2026-12-10', toDate: '2026-12-11', reason: 'Dental appointment', status: 'Approved' }
+      ],
+      payroll: [
+        { id: 'PAY-1', staffName: 'Mr. Daniel Ochieng', role: 'Teacher', month: 'December 2026', basic: 75000, allowances: 12000, deductions: 8500, status: 'Paid' },
+        { id: 'PAY-2', staffName: 'Mr. Daniel Kamau', role: 'Teacher', month: 'December 2026', basic: 72000, allowances: 10000, deductions: 8000, status: 'Pending' },
+        { id: 'PAY-3', staffName: 'Mr. Samuel Kiprop', role: 'Bursar', month: 'December 2026', basic: 85000, allowances: 15000, deductions: 9500, status: 'Paid' },
+        { id: 'PAY-4', staffName: 'Ms. Amina Hassan', role: 'Teacher', month: 'December 2026', basic: 70000, allowances: 9000, deductions: 7500, status: 'Pending' }
+      ],
+      // 18. Parent-Teacher Messaging & PTM Scheduler
+      messages: [
+        { id: 'MSG-1', sender: 'Mary Otieno', senderRole: 'parent', recipient: 'Mr. Daniel Ochieng', subject: 'Brian Math Progress', body: 'Hello Mr. Ochieng, thank you for the feedback on Brian’s quadratic worksheet.', timestamp: '2026-12-16 14:20', read: true },
+        { id: 'MSG-2', sender: 'Mr. Daniel Ochieng', senderRole: 'teacher', recipient: 'Mary Otieno', subject: 'Re: Brian Math Progress', body: 'You are welcome! Brian is doing very well and consistently participates in class.', timestamp: '2026-12-16 15:05', read: false }
+      ],
+      ptmSlots: [
+        { id: 'PTM-1', date: '2027-01-06', time: '09:00 AM', teacher: 'Mr. Daniel Ochieng', bookedBy: 'Mary Otieno (Brian Otieno)', status: 'Booked' },
+        { id: 'PTM-2', date: '2027-01-06', time: '09:30 AM', teacher: 'Mr. Daniel Ochieng', bookedBy: '', status: 'Available' },
+        { id: 'PTM-3', date: '2027-01-06', time: '10:00 AM', teacher: 'Ms. Amina Hassan', bookedBy: '', status: 'Available' }
+      ],
+      // 19. Inventory & Asset Management
+      inventory: [
+        { id: 'INV-A1', item: 'Dell Latitude Laptops', category: 'IT & Computers', quantity: 24, minStock: 5, condition: 'Good', location: 'Computer Lab 1' },
+        { id: 'INV-A2', item: 'Microscopes (Optical)', category: 'Lab Equipment', quantity: 4, minStock: 8, condition: 'Good', location: 'Biology Lab' },
+        { id: 'INV-A3', item: 'Whiteboard Markers (Pack)', category: 'Stationery', quantity: 6, minStock: 10, condition: 'New', location: 'Main Store' },
+        { id: 'INV-A4', item: 'Student Desks (Dual)', category: 'Furniture', quantity: 80, minStock: 15, condition: 'Fair', location: 'All Classrooms' },
+        { id: 'INV-A5', item: 'Footballs (Size 5)', category: 'Sports Gear', quantity: 12, minStock: 4, condition: 'Good', location: 'PE Store' }
+      ],
+      // 20. Disciplinary & Merit Points
+      disciplineLogs: [
+        { id: 'DIS-1', studentId: 'S1', type: 'Merit', category: 'Academic Excellence', points: 10, description: 'Top scorer in Mathematics mid-term quiz.', actionTaken: 'Awarded merit badge', date: '2026-12-14', loggedBy: 'Mr. Daniel Ochieng' },
+        { id: 'DIS-2', studentId: 'S4', type: 'Minor', category: 'Late Arrival', points: -3, description: 'Arrived 15 minutes late to morning assembly.', actionTaken: 'Verbal warning', date: '2026-12-15', loggedBy: 'Mr. Kevin Njoroge' },
+        { id: 'DIS-3', studentId: 'S2', type: 'Merit', category: 'Leadership', points: 15, description: 'Led the Science Club exhibition setup.', actionTaken: 'Commendation letter', date: '2026-12-12', loggedBy: 'Dr. Grace Ochieng' }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function loadSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch { return null; }
+    }
+
+    let state = loadState();
+    let session = loadSession(); // { userId, impersonatedFromId: null | userId }
+    let chartInstances = {};
+    let ui = {
+      studentSearch: '', studentClass: 'All',
+      timetableClass: 'Class 10A', attendanceClass: 'Class 10A', attendanceDate: '2026-12-17',
+      gradeClass: 'Class 10A', gradeSubject: 'Mathematics', gradeTerm: 'Term 1',
+      invoiceSearch: '', invoiceStatus: 'All', noticeFilter: 'All',
+      rbacTab: 'users', auditSearch: '', auditRole: 'All',
+      hrTab: 'leaves', msgTab: 'inbox', calendarFilter: 'All',
+      certType: 'Bonafide', certTargetId: 'S1', invSearch: '', disciplineFilter: 'All'
+    };
+
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function saveSession() {
+      if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      else localStorage.removeItem(SESSION_KEY);
+    }
+
+    function getCurrentUser() {
+      if (!session) return null;
+      return state.users.find(u => u.id === session.userId) || null;
+    }
+
+    function hasPerm(module, action = 'read') {
+      const user = getCurrentUser();
+      if (!user) return false;
+      const rolePerms = state.rolePermissions[user.role];
+      if (!rolePerms || !rolePerms[module]) return false;
+      return !!rolePerms[module][action];
+    }
+
+    function logAudit(action, details, overrideUser = null) {
+      const u = overrideUser || getCurrentUser();
+      const now = new Date();
+      const ts = now.toISOString().replace('T', ' ').slice(0, 19);
+      state.auditLogs.unshift({
+        id: 'LOG-' + Math.random().toString(36).slice(2, 7).toUpperCase(),
+        timestamp: ts,
+        user: u ? u.name : 'Guest',
+        role: u ? u.role : 'guest',
+        action,
+        details
+      });
+      if (state.auditLogs.length > 200) state.auditLogs.length = 200;
+      saveState();
+    }
+
+    function uid(prefix = 'ID') { return prefix + '-' + Math.random().toString(36).slice(2, 7).toUpperCase(); }
+    function formatCurrency(n) { return 'KES ' + Number(n || 0).toLocaleString('en-KE'); }
+    function getStudentById(id) { return state.students.find(s => s.id === id); }
+    function getTeacherById(id) { return state.teachers.find(t => t.id === id); }
+    function getInvoiceStatus(inv) {
+      if (inv.paid >= inv.amount) return 'Paid';
+      return inv.dueDate < new Date().toISOString().slice(0, 10) ? 'Overdue' : 'Partial';
+    }
+    function calculateGrade(score) {
+      return [...state.settings.gradingScale].sort((a, b) => b.min - a.min).find(g => score >= g.min) || { letter: 'F', gpa: 0.0 };
+    }
+
+    // Data Scoping Helpers
+    function getScopedStudents() {
+      const u = getCurrentUser();
+      if (!u) return [];
+      if (u.role === 'student' || u.role === 'parent') return state.students.filter(s => s.id === u.linkedId);
+      if (u.role === 'teacher') {
+        const t = getTeacherById(u.linkedId);
+        return t ? state.students.filter(s => t.classes.includes(s.className)) : [];
+      }
+      return state.students; // admin & bursar
+    }
+
+    function getScopedClasses() {
+      const u = getCurrentUser();
+      if (!u) return [];
+      if (u.role === 'teacher') {
+        const t = getTeacherById(u.linkedId);
+        return t ? state.classes.filter(c => t.classes.includes(c.name)) : [];
+      }
+      if (u.role === 'student' || u.role === 'parent') {
+        const s = getStudentById(u.linkedId);
+        return s ? state.classes.filter(c => c.name === s.className) : [];
+      }
+      return state.classes;
+    }
+
+    function getScopedInvoices() {
+      const u = getCurrentUser();
+      if (!u) return [];
+      if (u.role === 'student' || u.role === 'parent') return state.invoices.filter(i => i.studentId === u.linkedId);
+      return state.invoices;
+    }
+
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toastContainer');
+      const cls = type === 'error' ? 'bg-rose-600 text-white' : type === 'info' ? 'bg-slate-800 text-white' : 'bg-emerald-600 text-white';
+      const icon = type === 'error' ? 'fa-circle-exclamation' : type === 'info' ? 'fa-circle-info' : 'fa-circle-check';
+      const el = document.createElement('div');
+      el.className = `${cls} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 fade-in`;
+      el.innerHTML = `<i class="fa-solid ${icon}"></i><span>${msg}</span>`;
+      c.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    // =========================================================================
+    // 2. AUTHENTICATION, LOGIN, LOGOUT & IMPERSONATION
+    // =========================================================================
+    function applySchoolBranding(nameOverride = null) {
+      const name = (nameOverride !== null ? nameOverride : (state.settings.schoolName || 'EduCore Academy')).trim() || 'EduCore Academy';
+      document.title = `${name} — Role-Based Access Control System`;
+      const loginBrand = document.getElementById('loginBrandName');
+      if (loginBrand) loginBrand.textContent = name;
+      const sidebarBrand = document.getElementById('sidebarBrandName');
+      if (sidebarBrand) sidebarBrand.textContent = name;
+      const preview = document.getElementById('schoolNamePreview');
+      if (preview) preview.textContent = name;
+    }
+
+    function renderLoginScreen() {
+      applySchoolBranding();
+      const cards = document.getElementById('demoAccountCards');
+      cards.innerHTML = DEFAULT_USERS.map(u => {
+        const meta = ROLE_META[u.role];
+        return `
+          <button onclick="quickLogin('${u.email}', '${u.password}')"
+            class="text-left p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-brand-500 hover:shadow-md transition group">
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${meta.badge}">${meta.label}</span>
+              <i class="fa-solid ${meta.icon} text-slate-400 group-hover:text-brand-600 transition"></i>
+            </div>
+            <div class="font-bold text-sm truncate">${u.name}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5 line-clamp-1">${meta.desc}</div>
+            <div class="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 font-mono text-[10px] text-slate-500">
+              ${u.email} / ${u.password}
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+      const password = document.getElementById('loginPassword').value;
+      const errBox = document.getElementById('loginError');
+
+      const user = state.users.find(u => u.email.toLowerCase() === email && u.password === password);
+      if (!user) {
+        errBox.textContent = 'Invalid email or password. Use one of the demo accounts on the right.';
+        errBox.classList.remove('hidden');
+        logAudit('LOGIN_FAILED', `Failed login attempt for ${email}`, { name: email, role: 'guest' });
+        return;
+      }
+      if (user.status !== 'Active') {
+        errBox.textContent = 'This account has been deactivated. Contact the Administrator.';
+        errBox.classList.remove('hidden');
+        logAudit('LOGIN_BLOCKED', `Inactive account tried to log in: ${email}`, user);
+        return;
+      }
+
+      errBox.classList.add('hidden');
+      session = { userId: user.id, impersonatedFromId: null };
+      saveSession();
+      state.activeTab = 'dashboard';
+      saveState();
+      logAudit('LOGIN', `${user.name} signed in as ${user.role.toUpperCase()}.`, user);
+      bootApp();
+      showToast(`Welcome back, ${user.name}!`);
+    }
+
+    function quickLogin(email, password) {
+      document.getElementById('loginEmail').value = email;
+      document.getElementById('loginPassword').value = password;
+      handleLoginSubmit({ preventDefault() {} });
+    }
+
+    function logout() {
+      const u = getCurrentUser();
+      if (u) logAudit('LOGOUT', `${u.name} signed out.`, u);
+      session = null;
+      saveSession();
+      bootApp();
+      showToast('Signed out successfully', 'info');
+    }
+
+    function handleImpersonateSelect(targetUserId) {
+      if (!targetUserId || !session) return;
+      const originalAdminId = session.impersonatedFromId || session.userId;
+      const target = state.users.find(u => u.id === targetUserId);
+      if (!target) return;
+      session = { userId: target.id, impersonatedFromId: originalAdminId };
+      saveSession();
+      logAudit('IMPERSONATE', `Admin switched view to ${target.name} (${target.role}).`, state.users.find(u => u.id === originalAdminId));
+      state.activeTab = 'dashboard';
+      saveState();
+      renderSidebar();
+      renderMain();
+      showToast(`Now viewing as ${target.name} (${target.role})`, 'info');
+    }
+
+    function stopImpersonating() {
+      if (!session || !session.impersonatedFromId) return;
+      const adminId = session.impersonatedFromId;
+      session = { userId: adminId, impersonatedFromId: null };
+      saveSession();
+      state.activeTab = 'dashboard';
+      saveState();
+      renderSidebar();
+      renderMain();
+      showToast('Returned to Administrator session');
+    }
+
+    // =========================================================================
+    // 3. SHELL, THEME, SIDEBAR & MODALS
+    // =========================================================================
+    function applyTheme() {
+      const html = document.documentElement;
+      const icon = document.getElementById('themeIcon');
+      if (state.darkMode) {
+        html.classList.add('dark');
+        if (icon) icon.className = 'fa-regular fa-sun text-base text-amber-400';
+      } else {
+        html.classList.remove('dark');
+        if (icon) icon.className = 'fa-regular fa-moon text-base';
+      }
+    }
+
+    function toggleDarkMode() {
+      state.darkMode = !state.darkMode;
+      saveState();
+      applyTheme();
+      if (session && state.activeTab === 'dashboard') renderDashboardCharts();
+    }
+
+    function toggleSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebarBackdrop');
+      sb.classList.toggle('-translate-x-full', !open);
+      bd.classList.toggle('hidden', !open);
+    }
+
+    function renderSidebar() {
+      const u = getCurrentUser();
+      if (!u) return;
+      applySchoolBranding();
+      document.getElementById('sidebarSchoolYear').textContent = `${state.settings.academicYear} • ${state.settings.term}`;
+
+      const groups = ['Core', 'Academics', 'Operations', 'People & Welfare', 'System'];
+      const navHtml = groups.map(group => {
+        const items = ALL_MODULES.filter(m => m.group === group && hasPerm(m.id, 'read'));
+        if (!items.length) return '';
+        return `
+          <div class="pt-3 first:pt-0">
+            <div class="px-3.5 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">${group}</div>
+            <div class="space-y-0.5">
+              ${items.map(item => {
+                const active = state.activeTab === item.id;
+                return `
+                  <button onclick="navigate('${item.id}')" class="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-medium transition ${
+                    active ? 'bg-brand-600 text-white shadow-sm shadow-brand-500/30' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }">
+                    <i class="fa-solid ${item.icon} w-4 text-center text-xs"></i>
+                    <span class="truncate">${item.label}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('sidebarNav').innerHTML = navHtml;
+
+      const meta = ROLE_META[u.role];
+      document.getElementById('sidebarAvatar').textContent = u.name.split(' ').map(n => n[0]).join('').slice(0, 2);
+      document.getElementById('sidebarUserName').textContent = u.name;
+      const badge = document.getElementById('sidebarRoleBadge');
+      badge.textContent = meta.label;
+      badge.className = `inline-block mt-0.5 text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${meta.badge}`;
+
+      // Impersonation banner & dropdown (Admin only)
+      const isAdminReal = u.role === 'admin' || !!session.impersonatedFromId;
+      const impWrap = document.getElementById('impersonateWrap');
+      const impBanner = document.getElementById('impersonationBanner');
+      if (isAdminReal) {
+        impWrap.classList.remove('hidden');
+        impWrap.classList.add('flex');
+        const sel = document.getElementById('impersonateSelect');
+        sel.innerHTML = `<option value="" class="dark:bg-slate-900">Switch / Impersonate...</option>` +
+          state.users.filter(x => x.id !== u.id && x.status === 'Active')
+            .map(x => `<option value="${x.id}" class="dark:bg-slate-900">${x.name} (${x.role})</option>`).join('');
+      } else {
+        impWrap.classList.add('hidden');
+      }
+
+      if (session.impersonatedFromId) {
+        impBanner.classList.remove('hidden');
+        document.getElementById('impersonationText').textContent = `Impersonating ${u.name} (${meta.label}) — actions are scoped to this role.`;
+      } else {
+        impBanner.classList.add('hidden');
+      }
+    }
+
+    function navigate(tab) {
+      state.activeTab = tab;
+      saveState();
+      toggleSidebar(false);
+      renderSidebar();
+      renderMain();
+    }
+
+    function openModal(html, maxWidth = 'max-w-lg') {
+      const c = document.getElementById('modalContent');
+      c.className = `bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full ${maxWidth} max-h-[90vh] flex flex-col overflow-hidden fade-in`;
+      c.innerHTML = html;
+      document.getElementById('modalRoot').classList.remove('hidden');
+    }
+    function closeModal() { document.getElementById('modalRoot').classList.add('hidden'); }
+    function openDrawer(html) {
+      document.getElementById('drawerContent').innerHTML = html;
+      document.getElementById('drawerRoot').classList.remove('hidden');
+    }
+    function closeDrawer() { document.getElementById('drawerRoot').classList.add('hidden'); }
+
+    function toggleNotifications() {
+      const dd = document.getElementById('notifDropdown');
+      dd.classList.toggle('hidden');
+      if (!dd.classList.contains('hidden')) {
+        document.getElementById('notifList').innerHTML = state.announcements.slice(0, 4).map(a => `
+          <div class="px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer" onclick="navigate('notices'); document.getElementById('notifDropdown').classList.add('hidden')">
+            <div class="flex items-center justify-between gap-2 mb-0.5"><span class="text-xs font-semibold truncate">${a.title}</span><span class="text-[10px] text-slate-400">${a.date}</span></div>
+            <p class="text-xs text-slate-500 line-clamp-2">${a.body}</p>
+          </div>
+        `).join('');
+      }
+    }
+    function markNotificationsRead() {
+      state.notificationsRead = true; saveState();
+      document.getElementById('notifDot').classList.add('hidden');
+      document.getElementById('notifDropdown').classList.add('hidden');
+    }
+
+    function handleGlobalSearch(query) {
+      const box = document.getElementById('globalSearchResults');
+      const q = query.trim().toLowerCase();
+      if (!q) { box.classList.add('hidden'); return; }
+      const matches = [];
+      if (hasPerm('students', 'read')) {
+        getScopedStudents().filter(s => s.name.toLowerCase().includes(q) || s.studentId.toLowerCase().includes(q))
+          .slice(0, 3).forEach(s => matches.push({ type: 'Student', label: s.name, sub: s.className, action: `openStudentProfile('${s.id}')` }));
+      }
+      if (hasPerm('teachers', 'read')) {
+        state.teachers.filter(t => t.name.toLowerCase().includes(q)).slice(0, 2)
+          .forEach(t => matches.push({ type: 'Teacher', label: t.name, sub: t.subject, action: `navigate('teachers')` }));
+      }
+      if (hasPerm('finance', 'read')) {
+        getScopedInvoices().filter(i => i.id.toLowerCase().includes(q)).slice(0, 2)
+          .forEach(i => matches.push({ type: 'Invoice', label: i.id, sub: i.title, action: `navigate('finance')` }));
+      }
+      box.classList.remove('hidden');
+      box.innerHTML = matches.length ? matches.map(m => `
+        <button onclick="${m.action}; document.getElementById('globalSearchResults').classList.add('hidden'); document.getElementById('globalSearchInput').value='';"
+          class="w-full text-left px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between border-b last:border-0 border-slate-100 dark:border-slate-800">
+          <div><div class="text-sm font-medium">${m.label}</div><div class="text-xs text-slate-500">${m.sub}</div></div>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-brand-50 text-brand-700">${m.type}</span>
+        </button>
+      `).join('') : `<div class="p-4 text-xs text-slate-500 text-center">No authorized records found.</div>`;
+    }
+
+    // =========================================================================
+    // 4. MODULE-LEVEL 403 GUARD & MAIN ROUTER
+    // =========================================================================
+    function renderAccessDenied(modId) {
+      const u = getCurrentUser();
+      const mod = ALL_MODULES.find(m => m.id === modId);
+      return `
+        <div class="min-h-[65vh] flex items-center justify-center">
+          <div class="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 text-center shadow-lg">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 flex items-center justify-center text-2xl mb-4">
+              <i class="fa-solid fa-lock"></i>
+            </div>
+            <div class="text-xs font-bold uppercase tracking-widest text-rose-600 mb-1">HTTP 403 • Access Denied</div>
+            <h2 class="text-xl font-bold mb-2">Restricted Module</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-6">
+              Your current role (<strong class="text-slate-800 dark:text-slate-200 uppercase">${u.role}</strong>) does not have <code>read</code> permission for <strong>${mod ? mod.label : modId}</strong>.
+            </p>
+            <button onclick="navigate('dashboard')" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition">
+              Return to Dashboard
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function readOnlyBadge() {
+      return `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"><i class="fa-regular fa-eye"></i> Read-Only View</span>`;
+    }
+
+    function renderMain() {
+      const main = document.getElementById('mainContent');
+      Object.values(chartInstances).forEach(c => c.destroy());
+      chartInstances = {};
+
+      if (!hasPerm(state.activeTab, 'read')) {
+        main.innerHTML = renderAccessDenied(state.activeTab);
+        return;
+      }
+
+      switch (state.activeTab) {
+        case 'dashboard':    main.innerHTML = renderDashboardView(); renderDashboardCharts(); break;
+        case 'students':     main.innerHTML = renderStudentsView(); break;
+        case 'teachers':     main.innerHTML = renderTeachersView(); break;
+        case 'classes':      main.innerHTML = renderClassesView(); break;
+        case 'attendance':   main.innerHTML = renderAttendanceView(); break;
+        case 'exams':        main.innerHTML = renderExamsView(); break;
+        case 'finance':      main.innerHTML = renderFinanceView(); break;
+        case 'library':      main.innerHTML = renderLibraryView(); break;
+        case 'notices':      main.innerHTML = renderNoticesView(); break;
+        case 'admissions':   main.innerHTML = renderAdmissionsView(); break;
+        case 'lms':          main.innerHTML = renderLmsView(); break;
+        case 'transport':    main.innerHTML = renderTransportView(); break;
+        case 'hostel':       main.innerHTML = renderHostelView(); break;
+        case 'health':       main.innerHTML = renderHealthView(); break;
+        case 'hr':           main.innerHTML = renderHrView(); break;
+        case 'messages':     main.innerHTML = renderMessagesView(); break;
+        case 'inventory':    main.innerHTML = renderInventoryView(); break;
+        case 'discipline':   main.innerHTML = renderDisciplineView(); break;
+        case 'calendar':     main.innerHTML = renderCalendarView(); break;
+        case 'certificates': main.innerHTML = renderCertificatesView(); break;
+        case 'rbac':         main.innerHTML = renderRbacView(); break;
+        case 'settings':     main.innerHTML = renderSettingsView(); break;
+        default:             main.innerHTML = renderDashboardView(); renderDashboardCharts();
+      }
+    }
+
+    // =========================================================================
+    // MODULE 1: DASHBOARD & ANALYTICS
+    // =========================================================================
+    function renderDashboardView() {
+      const u = getCurrentUser();
+      const students = getScopedStudents();
+      const invoices = getScopedInvoices();
+      const totalFees = invoices.reduce((sum, i) => sum + i.amount, 0);
+      const collectedFees = invoices.reduce((sum, i) => sum + i.paid, 0);
+      const pendingFees = totalFees - collectedFees;
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-bold tracking-tight">Welcome back, ${u ? u.name : 'User'}</h1>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Role: <span class="uppercase font-semibold text-brand-600 dark:text-brand-400">${u ? u.role : ''}</span> • ${state.settings.schoolName} (${state.settings.academicYear} ${state.settings.term})</p>
+            </div>
+            <div class="flex gap-2">
+              ${hasPerm('notices', 'create') ? `<button onclick="navigate('notices')" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold shadow-sm"><i class="fa-solid fa-bullhorn mr-1"></i> Post Notice</button>` : ''}
+              ${hasPerm('students', 'read') ? `<button onclick="navigate('students')" class="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold">View Students</button>` : ''}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase">
+                <span>Students (Scoped)</span>
+                <span class="w-8 h-8 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-600 flex items-center justify-center"><i class="fa-solid fa-user-graduate"></i></span>
+              </div>
+              <div class="text-2xl font-extrabold mt-2">${students.length}</div>
+              <div class="text-xs text-emerald-600 mt-1"><i class="fa-solid fa-arrow-trend-up mr-1"></i>Active enrollment</div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase">
+                <span>Teaching Staff</span>
+                <span class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-chalkboard-user"></i></span>
+              </div>
+              <div class="text-2xl font-extrabold mt-2">${state.teachers.length}</div>
+              <div class="text-xs text-slate-500 mt-1">Across ${state.classes.length} classes</div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase">
+                <span>Fees Collected</span>
+                <span class="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-900/30 text-sky-600 flex items-center justify-center"><i class="fa-solid fa-wallet"></i></span>
+              </div>
+              <div class="text-2xl font-extrabold mt-2">${formatCurrency(collectedFees)}</div>
+              <div class="text-xs text-amber-600 mt-1">Pending: ${formatCurrency(pendingFees)}</div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase">
+                <span>Upcoming Events</span>
+                <span class="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-900/30 text-purple-600 flex items-center justify-center"><i class="fa-solid fa-calendar-week"></i></span>
+              </div>
+              <div class="text-2xl font-extrabold mt-2">${state.events.length}</div>
+              <div class="text-xs text-slate-500 mt-1">${state.announcements.length} active notices</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+              <h2 class="font-bold text-sm mb-3">Attendance Overview</h2>
+              <div class="h-64"><canvas id="attendanceChart"></canvas></div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+              <h2 class="font-bold text-sm mb-3">Fee Collection Status</h2>
+              <div class="h-64"><canvas id="feesChart"></canvas></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
+                <h2 class="font-bold text-sm">Recent Notices</h2>
+                <button onclick="navigate('notices')" class="text-xs text-brand-600 font-semibold hover:underline">View All</button>
+              </div>
+              <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${state.announcements.slice(0, 3).map(a => `
+                  <div class="px-5 py-3.5">
+                    <div class="flex justify-between items-start gap-2">
+                      <span class="font-semibold text-xs">${a.title}</span>
+                      <span class="text-[10px] text-slate-400 whitespace-nowrap">${a.date}</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1 line-clamp-2">${a.body}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
+                <h2 class="font-bold text-sm">Upcoming Events</h2>
+                <button onclick="navigate('calendar')" class="text-xs text-brand-600 font-semibold hover:underline">Open Calendar</button>
+              </div>
+              <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${state.events.slice(0, 4).map(ev => `
+                  <div class="px-5 py-3 flex items-center justify-between gap-3">
+                    <div>
+                      <div class="font-semibold text-xs">${ev.title}</div>
+                      <div class="text-[11px] text-slate-500">${ev.type} • ${ev.location || 'Campus'}</div>
+                    </div>
+                    <span class="text-xs font-mono font-bold text-brand-600 dark:text-brand-400">${ev.date}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDashboardCharts() {
+      const textColor = state.darkMode ? '#cbd5e1' : '#475569';
+      const gridColor = state.darkMode ? '#1e293b' : '#f1f5f9';
+
+      const attCanvas = document.getElementById('attendanceChart');
+      if (attCanvas && typeof Chart !== 'undefined') {
+        chartInstances.attendance = new Chart(attCanvas, {
+          type: 'line',
+          data: {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+            datasets: [{
+              label: 'Attendance %',
+              data: [94, 96, 92, 95, 97],
+              borderColor: '#4f46e5',
+              backgroundColor: 'rgba(79,70,229,0.1)',
+              fill: true,
+              tension: 0.4
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: textColor } } },
+            scales: {
+              y: { min: 80, max: 100, ticks: { color: textColor }, grid: { color: gridColor } },
+              x: { ticks: { color: textColor }, grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      const feesCanvas = document.getElementById('feesChart');
+      if (feesCanvas && typeof Chart !== 'undefined') {
+        const invoices = getScopedInvoices();
+        const collected = invoices.reduce((s, i) => s + i.paid, 0);
+        const pending = Math.max(0, invoices.reduce((s, i) => s + (i.amount - i.paid), 0));
+        chartInstances.fees = new Chart(feesCanvas, {
+          type: 'doughnut',
+          data: {
+            labels: ['Collected', 'Pending'],
+            datasets: [{
+              data: [collected || 1, pending],
+              backgroundColor: ['#10b981', '#f59e0b'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: textColor } } }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // MODULE 2: STUDENTS DIRECTORY & PROFILE DRAWER
+    // =========================================================================
+    function renderStudentsView() {
+      const canCreate = hasPerm('students', 'create');
+      const canDelete = hasPerm('students', 'delete');
+      const list = getScopedStudents().filter(s => {
+        const q = ui.studentSearch.toLowerCase();
+        const matchQ = !q || s.name.toLowerCase().includes(q) || s.studentId.toLowerCase().includes(q);
+        const matchC = ui.studentClass === 'All' || s.className === ui.studentClass;
+        return matchQ && matchC;
+      });
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3"><h1 class="text-2xl font-bold tracking-tight">Students Directory</h1>${!canCreate ? readOnlyBadge() : ''}</div>
+            <div class="flex flex-wrap gap-2">
+              <input type="text" value="${ui.studentSearch}" oninput="ui.studentSearch=this.value; renderMain()" placeholder="Search students..." class="px-3 py-2 text-sm bg-white dark:bg-slate-900 border rounded-xl" />
+              <select onchange="ui.studentClass=this.value; renderMain()" class="px-3 py-2 text-sm bg-white dark:bg-slate-900 border rounded-xl">
+                <option value="All">All Classes</option>
+                ${state.classes.map(c => `<option value="${c.name}" ${ui.studentClass===c.name?'selected':''}>${c.name}</option>`).join('')}
+              </select>
+              ${canCreate ? `<button onclick="openStudentModal()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-medium"><i class="fa-solid fa-plus mr-1"></i> Add Student</button>` : ''}
+            </div>
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 dark:bg-slate-800/70 text-xs uppercase text-slate-500">
+                <tr><th class="px-5 py-3">Student</th><th class="px-5 py-3">Admission ID</th><th class="px-5 py-3">Class</th><th class="px-5 py-3">Guardian</th><th class="px-5 py-3 text-right">Actions</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${list.map(s => `
+                  <tr>
+                    <td class="px-5 py-3 font-semibold">${s.name}<div class="text-xs font-normal text-slate-500">${s.email}</div></td>
+                    <td class="px-5 py-3 font-mono text-xs">${s.studentId}</td>
+                    <td class="px-5 py-3 text-xs">${s.className}</td>
+                    <td class="px-5 py-3 text-xs text-slate-500">${s.guardian}</td>
+                    <td class="px-5 py-3 text-right space-x-1">
+                      <button onclick="openStudentProfile('${s.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Profile</button>
+                      ${canDelete ? `<button onclick="deleteStudent('${s.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-semibold">Delete</button>` : ''}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function openStudentProfile(id) {
+      const s = getStudentById(id);
+      if (!s) return;
+      openDrawer(`
+        <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <div><h2 class="text-lg font-bold">${s.name}</h2><p class="text-xs text-slate-500 font-mono">${s.studentId} • ${s.className}</p></div>
+          <button onclick="closeDrawer()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="p-6 space-y-4 text-sm">
+          <div class="grid grid-cols-2 gap-3 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl">
+            <div><span class="text-xs text-slate-500 block">Email</span><strong>${s.email}</strong></div>
+            <div><span class="text-xs text-slate-500 block">Gender</span><strong>${s.gender}</strong></div>
+            <div><span class="text-xs text-slate-500 block">DOB</span><strong>${s.dob}</strong></div>
+            <div><span class="text-xs text-slate-500 block">Status</span><strong class="text-emerald-600">${s.status}</strong></div>
+          </div>
+          <div><span class="text-xs text-slate-500 block mb-1">Guardian Contact</span><strong>${s.guardian}</strong></div>
+        </div>
+      `);
+    }
+
+    function openStudentModal() {
+      openModal(`
+        <div class="px-6 py-4 border-b flex justify-between"><h3 class="font-bold">Add New Student</h3><button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
+        <form onsubmit="saveStudent(event)" class="p-6 space-y-3">
+          <input name="name" required placeholder="Full Name" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          <div class="grid grid-cols-2 gap-3">
+            <select name="className" class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800">${state.classes.map(c=>`<option>${c.name}</option>`).join('')}</select>
+            <select name="gender" class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800"><option>Male</option><option>Female</option></select>
+          </div>
+          <input name="email" type="email" required placeholder="Email Address" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          <input name="guardian" required placeholder="Guardian Name & Phone" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Cancel</button><button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm">Save Student</button></div>
+        </form>
+      `);
+    }
+    function saveStudent(e) {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      state.students.unshift({ id: uid('S'), studentId: `EDU-2026-${Math.floor(100+Math.random()*899)}`, dob: '2010-01-01', status: 'Active', ...d });
+      logAudit('STUDENT_CREATE', `Added student ${d.name} to ${d.className}.`);
+      saveState(); closeModal(); renderMain(); showToast('Student added');
+    }
+    function deleteStudent(id) {
+      state.students = state.students.filter(s => s.id !== id);
+      logAudit('STUDENT_DELETE', `Deleted student ${id}.`);
+      saveState(); renderMain(); showToast('Student removed', 'info');
+    }
+
+    // =========================================================================
+    // MODULE 3: TEACHERS & STAFF
+    // =========================================================================
+    function renderTeachersView() {
+      return `
+        <div class="space-y-5">
+          <div class="flex items-center justify-between"><h1 class="text-2xl font-bold tracking-tight">Teachers & Staff</h1></div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${state.teachers.map(t => `
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-2">
+                <div class="flex justify-between items-start">
+                  <div><div class="font-bold text-sm">${t.name}</div><div class="text-xs text-slate-500">${t.department} • ${t.subject}</div></div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">${t.status}</span>
+                </div>
+                <div class="text-xs text-slate-500 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <div><i class="fa-regular fa-envelope w-4"></i>${t.email}</div>
+                  <div><i class="fa-solid fa-phone w-4"></i>${t.phone}</div>
+                  <div><i class="fa-solid fa-chalkboard w-4"></i>${t.classes.join(', ')}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MODULE 4: CLASSES & TIMETABLE
+    // =========================================================================
+    function renderClassesView() {
+      const classes = getScopedClasses();
+      const tt = state.timetable[ui.timetableClass] || state.timetable['Class 10A'] || {};
+      const days = Object.keys(tt);
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-bold tracking-tight">Classes & Timetable</h1>
+            <select onchange="ui.timetableClass=this.value; renderMain()" class="px-3 py-2 text-sm bg-white dark:bg-slate-900 border rounded-xl">
+              ${classes.map(c => `<option value="${c.name}" ${ui.timetableClass===c.name?'selected':''}>${c.name}</option>`).join('')}
+            </select>
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 dark:bg-slate-800/70 uppercase text-slate-500">
+                <tr><th class="px-4 py-3">Day</th><th class="px-4 py-3">P1</th><th class="px-4 py-3">P2</th><th class="px-4 py-3">P3</th><th class="px-4 py-3">P4</th><th class="px-4 py-3">P5</th><th class="px-4 py-3">P6</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${days.map(day => `
+                  <tr>
+                    <td class="px-4 py-3 font-bold">${day}</td>
+                    ${(tt[day] || []).map(p => `<td class="px-4 py-3"><div class="font-semibold">${p.subject}</div><div class="text-[10px] text-slate-500">${p.teacher}</div></td>`).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MODULE 5: ATTENDANCE TRACKER
+    // =========================================================================
+    function renderAttendanceView() {
+      const canEdit = hasPerm('attendance', 'update');
+      const students = getScopedStudents().filter(s => s.className === ui.attendanceClass || ui.attendanceClass === 'All');
+      const record = (state.attendance[ui.attendanceDate] && state.attendance[ui.attendanceDate][ui.attendanceClass]) || {};
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3"><h1 class="text-2xl font-bold tracking-tight">Attendance Tracker</h1>${!canEdit ? readOnlyBadge() : ''}</div>
+            <div class="flex flex-wrap gap-2">
+              <input type="date" value="${ui.attendanceDate}" onchange="ui.attendanceDate=this.value; renderMain()" class="px-3 py-2 text-sm bg-white dark:bg-slate-900 border rounded-xl" />
+              <select onchange="ui.attendanceClass=this.value; renderMain()" class="px-3 py-2 text-sm bg-white dark:bg-slate-900 border rounded-xl">
+                ${state.classes.map(c => `<option value="${c.name}" ${ui.attendanceClass===c.name?'selected':''}>${c.name}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 dark:bg-slate-800/70 text-xs uppercase text-slate-500">
+                <tr><th class="px-5 py-3">Student</th><th class="px-5 py-3">Status</th>${canEdit ? `<th class="px-5 py-3 text-right">Mark</th>` : ''}</tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${students.map(s => {
+                  const st = record[s.id] || 'Present';
+                  return `
+                    <tr>
+                      <td class="px-5 py-3 font-semibold">${s.name}</td>
+                      <td class="px-5 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${st==='Present'?'bg-emerald-50 text-emerald-700':st==='Late'?'bg-amber-50 text-amber-700':'bg-rose-50 text-rose-700'}">${st}</span></td>
+                      ${canEdit ? `<td class="px-5 py-3 text-right space-x-1">
+                        ${['Present','Late','Absent'].map(opt => `<button onclick="markAttendance('${s.id}','${opt}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold ${st===opt?'bg-brand-600 text-white':'bg-slate-100 dark:bg-slate-800'}">${opt}</button>`).join('')}
+                      </td>` : ''}
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+    function markAttendance(studentId, status) {
+      if (!state.attendance[ui.attendanceDate]) state.attendance[ui.attendanceDate] = {};
+      if (!state.attendance[ui.attendanceDate][ui.attendanceClass]) state.attendance[ui.attendanceDate][ui.attendanceClass] = {};
+      state.attendance[ui.attendanceDate][ui.attendanceClass][studentId] = status;
+      logAudit('ATTENDANCE_MARK', `Marked ${studentId} as ${status} on ${ui.attendanceDate}.`);
+      saveState(); renderMain();
+    }
+
+    // =========================================================================
+    // MODULE 6: EXAMS & GRADES
+    // =========================================================================
+    function renderExamsView() {
+      const students = getScopedStudents();
+      const termGrades = state.grades[ui.gradeTerm] || {};
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-bold tracking-tight">Exams & Grades</h1>
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 dark:bg-slate-800/70 text-xs uppercase text-slate-500">
+                <tr><th class="px-5 py-3">Student</th><th class="px-5 py-3">Math</th><th class="px-5 py-3">English</th><th class="px-5 py-3">Physics</th><th class="px-5 py-3">Chemistry</th><th class="px-5 py-3">History</th><th class="px-5 py-3">Avg / Grade</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${students.map(s => {
+                  const g = termGrades[s.id] || { Mathematics: 0, English: 0, Physics: 0, Chemistry: 0, History: 0 };
+                  const avg = Math.round((g.Mathematics + g.English + g.Physics + g.Chemistry + g.History) / 5);
+                  const letter = calculateGrade(avg).letter;
+                  return `
+                    <tr>
+                      <td class="px-5 py-3 font-semibold">${s.name}</td>
+                      <td class="px-5 py-3">${g.Mathematics}</td>
+                      <td class="px-5 py-3">${g.English}</td>
+                      <td class="px-5 py-3">${g.Physics}</td>
+                      <td class="px-5 py-3">${g.Chemistry}</td>
+                      <td class="px-5 py-3">${g.History}</td>
+                      <td class="px-5 py-3 font-bold">${avg}% <span class="ml-1 px-2 py-0.5 rounded-full text-xs bg-brand-50 text-brand-700">${letter}</span></td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MODULE 7: FEES & FINANCE
+    // =========================================================================
+    function renderFinanceView() {
+      const canUpdate = hasPerm('finance', 'update');
+      const invoices = getScopedInvoices().filter(i => {
+        const st = getInvoiceStatus(i);
+        const matchS = ui.invoiceStatus === 'All' || st === ui.invoiceStatus;
+        const matchQ = !ui.invoiceSearch || i.id.toLowerCase().includes(ui.invoiceSearch.toLowerCase());
+        return matchS && matchQ;
+      });
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3"><h1 class="text-2xl font-bold tracking-tight">Fees & Finance</h1>${!canUpdate ? readOnlyBadge() : ''}</div>
+            <div class="flex gap-2">
+              <input type="text" value="${ui.invoiceSearch}" oninput="ui.invoiceSearch=this.value; renderMain()" placeholder="Search invoice..." class="px-3 py-2 text-sm bg-white dark:bg-slate-900 border rounded-xl" />
+              <select onchange="ui.invoiceStatus=this.value; renderMain()" class="px-3 py-2 text-sm bg-white dark:bg-slate-900 border rounded-xl">
+                <option value="All">All</option><option>Paid</option><option>Partial</option><option>Overdue</option>
+              </select>
+            </div>
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 dark:bg-slate-800/70 text-xs uppercase text-slate-500">
+                <tr><th class="px-5 py-3">Invoice</th><th class="px-5 py-3">Student</th><th class="px-5 py-3">Amount</th><th class="px-5 py-3">Paid</th><th class="px-5 py-3">Status</th>${canUpdate ? `<th class="px-5 py-3 text-right">Action</th>` : ''}</tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${invoices.map(inv => {
+                  const st = getInvoiceStatus(inv);
+                  return `
+                    <tr>
+                      <td class="px-5 py-3 font-mono font-semibold text-xs">${inv.id}<div class="font-sans font-normal text-slate-500">${inv.title}</div></td>
+                      <td class="px-5 py-3">${getStudentById(inv.studentId)?.name || inv.studentId}</td>
+                      <td class="px-5 py-3">${formatCurrency(inv.amount)}</td>
+                      <td class="px-5 py-3 font-semibold text-emerald-600">${formatCurrency(inv.paid)}</td>
+                      <td class="px-5 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${st==='Paid'?'bg-emerald-50 text-emerald-700':st==='Overdue'?'bg-rose-50 text-rose-700':'bg-amber-50 text-amber-700'}">${st}</span></td>
+                      ${canUpdate ? `<td class="px-5 py-3 text-right">${st !== 'Paid' ? `<button onclick="recordPayment('${inv.id}')" class="px-3 py-1 rounded-lg bg-brand-600 text-white text-xs font-semibold">Mark Paid</button>` : '—'}</td>` : ''}
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+    function recordPayment(invId) {
+      const inv = state.invoices.find(x => x.id === invId);
+      if (inv) inv.paid = inv.amount;
+      logAudit('PAYMENT_RECORD', `Marked invoice ${invId} as fully paid.`);
+      saveState(); renderMain(); showToast(`Payment recorded for ${invId}`);
+    }
+
+    // =========================================================================
+    // MODULE 8: LIBRARY MANAGEMENT
+    // =========================================================================
+    function renderLibraryView() {
+      return `
+        <div class="space-y-5">
+          <h1 class="text-2xl font-bold tracking-tight">Library Management</h1>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${state.books.map(b => `
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-2">
+                <div class="flex justify-between items-start"><h3 class="font-bold text-sm">${b.title}</h3><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700">${b.available}/${b.total} avail</span></div>
+                <div class="text-xs text-slate-500">${b.author} • ${b.category}</div>
+                <div class="text-[11px] font-mono text-slate-400">ISBN: ${b.isbn}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MODULE 9: NOTICE BOARD
+    // =========================================================================
+    function renderNoticesView() {
+      const canCreate = hasPerm('notices', 'create');
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-bold tracking-tight">Notice Board</h1>
+            ${canCreate ? `<button onclick="openNoticeModal()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-medium"><i class="fa-solid fa-plus mr-1"></i> Post Notice</button>` : ''}
+          </div>
+          <div class="space-y-3">
+            ${state.announcements.map(a => `
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                <div class="flex justify-between items-start gap-2 mb-1">
+                  <h3 class="font-bold text-sm">${a.title}</h3>
+                  <span class="text-[11px] text-slate-400">${a.date}</span>
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-400">${a.body}</p>
+                <div class="mt-2.5 flex items-center gap-2 text-[11px] text-slate-500">
+                  <span class="px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 font-semibold">${a.category}</span>
+                  <span>Audience: ${a.audience}</span> • <span>By ${a.author}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+    function openNoticeModal() {
+      openModal(`
+        <div class="px-6 py-4 border-b flex justify-between"><h3 class="font-bold">Post Announcement</h3><button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
+        <form onsubmit="saveNotice(event)" class="p-6 space-y-3">
+          <input name="title" required placeholder="Notice Title" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          <div class="grid grid-cols-2 gap-3">
+            <select name="category" class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800"><option>Academic</option><option>Urgent</option><option>Events</option></select>
+            <select name="audience" class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800"><option>All</option><option>Parents</option><option>Students</option><option>Staff</option></select>
+          </div>
+          <textarea name="body" required rows="3" placeholder="Message..." class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800"></textarea>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Cancel</button><button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm">Publish</button></div>
+        </form>
+      `);
+    }
+    function saveNotice(e) {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      state.announcements.unshift({ id: uid('A'), ...d, date: new Date().toISOString().slice(0,10), author: getCurrentUser().name });
+      logAudit('NOTICE_POST', `Posted notice "${d.title}".`);
+      saveState(); closeModal(); renderMain(); showToast('Notice published');
+    }
+
+    // =========================================================================
+    // MODULE 12: ADMISSIONS & ENROLLMENT PIPELINE (CRM)
+    // =========================================================================
+    function renderAdmissionsView() {
+      const canCreate = hasPerm('admissions', 'create');
+      const canUpdate = hasPerm('admissions', 'update');
+      const stages = ['Inquiry', 'Applied', 'Interview', 'Accepted', 'Enrolled'];
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3"><h1 class="text-2xl font-bold tracking-tight">Admissions & Enrollment CRM</h1>${!canCreate && !canUpdate ? readOnlyBadge() : ''}</div>
+            ${canCreate ? `<button onclick="openAdmissionModal()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-medium"><i class="fa-solid fa-plus mr-1"></i> New Inquiry</button>` : ''}
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+            ${stages.map(st => {
+              const items = state.admissions.filter(a => a.stage === st);
+              return `
+                <div class="bg-slate-100/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 flex flex-col gap-2.5 min-h-[260px]">
+                  <div class="flex items-center justify-between px-1">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">${st}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-slate-800">${items.length}</span>
+                  </div>
+                  ${items.map(a => `
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-sm space-y-2">
+                      <div><div class="font-bold text-xs">${a.name}</div><div class="text-[11px] text-slate-500">${a.targetClass} • ${a.date}</div></div>
+                      <p class="text-[11px] text-slate-500 line-clamp-2">${a.notes || a.guardian}</p>
+                      ${canUpdate && st !== 'Enrolled' ? `
+                        <div class="flex flex-wrap gap-1 pt-1 border-t border-slate-100 dark:border-slate-800">
+                          ${st === 'Accepted'
+                            ? `<button onclick="convertApplicant('${a.id}')" class="w-full py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-semibold">Convert to Student</button>`
+                            : `<button onclick="advanceApplicant('${a.id}')" class="w-full py-1 rounded-lg bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 text-[10px] font-semibold">Advance Stage →</button>`
+                          }
+                        </div>
+                      ` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+    function openAdmissionModal() {
+      openModal(`
+        <div class="px-6 py-4 border-b flex justify-between"><h3 class="font-bold">New Admission Inquiry</h3><button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
+        <form onsubmit="saveAdmission(event)" class="p-6 space-y-3">
+          <input name="name" required placeholder="Applicant Full Name" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          <select name="targetClass" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800">${state.classes.map(c=>`<option>${c.name}</option>`).join('')}</select>
+          <input name="guardian" required placeholder="Guardian Name & Phone" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          <input name="email" type="email" required placeholder="Email Address" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          <textarea name="notes" rows="2" placeholder="Application notes..." class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800"></textarea>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Cancel</button><button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm">Save Inquiry</button></div>
+        </form>
+      `);
+    }
+    function saveAdmission(e) {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      state.admissions.unshift({ id: uid('APP'), stage: 'Inquiry', date: new Date().toISOString().slice(0, 10), ...d });
+      logAudit('ADMISSION_CREATE', `New admission inquiry for ${d.name}.`);
+      saveState(); closeModal(); renderMain(); showToast('Inquiry added to pipeline');
+    }
+    function advanceApplicant(id) {
+      const stages = ['Inquiry', 'Applied', 'Interview', 'Accepted', 'Enrolled'];
+      const a = state.admissions.find(x => x.id === id);
+      if (!a) return;
+      const next = stages[stages.indexOf(a.stage) + 1];
+      if (next) { a.stage = next; logAudit('ADMISSION_STAGE', `Moved ${a.name} to ${next}.`); saveState(); renderMain(); showToast(`Moved to ${next}`); }
+    }
+    function convertApplicant(id) {
+      const a = state.admissions.find(x => x.id === id);
+      if (!a) return;
+      a.stage = 'Enrolled';
+      const newId = uid('S');
+      state.students.unshift({ id: newId, studentId: `EDU-2026-${Math.floor(200+Math.random()*700)}`, name: a.name, className: a.targetClass, guardian: a.guardian, email: a.email, dob: '2010-01-01', gender: 'Unspecified', status: 'Active' });
+      logAudit('ADMISSION_CONVERT', `Converted applicant ${a.name} to active student.`);
+      saveState(); renderMain(); showToast(`${a.name} enrolled as an active student!`);
+    }
+
+    // =========================================================================
+    // MODULE 13: LMS — ASSIGNMENTS & HOMEWORK
+    // =========================================================================
+    function renderLmsView() {
+      const u = getCurrentUser();
+      const canCreate = hasPerm('lms', 'create') && (u.role === 'admin' || u.role === 'teacher');
+      const canSubmit = u.role === 'student';
+      const canGrade = u.role === 'admin' || u.role === 'teacher';
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-bold tracking-tight">LMS — Assignments & Homework</h1>
+            ${canCreate ? `<button onclick="openAssignmentModal()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-medium"><i class="fa-solid fa-plus mr-1"></i> Create Assignment</button>` : ''}
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            ${state.assignments.map(a => {
+              const subs = state.submissions.filter(s => s.assignmentId === a.id);
+              const mySub = u.linkedId ? subs.find(s => s.studentId === u.linkedId) : null;
+              return `
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+                  <div class="flex justify-between items-start gap-2">
+                    <div><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">${a.subject} • ${a.className}</span><h3 class="font-bold mt-1.5">${a.title}</h3></div>
+                    <span class="text-xs font-semibold text-rose-600">Due: ${a.dueDate}</span>
+                  </div>
+                  <p class="text-xs text-slate-600 dark:text-slate-400">${a.instructions}</p>
+                  <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                    <span class="text-slate-500">Max Marks: <strong>${a.maxMarks}</strong> • ${subs.length} submission(s)</span>
+                    ${canSubmit ? `<button onclick="openSubmitModal('${a.id}')" class="px-3 py-1.5 rounded-lg ${mySub?'bg-emerald-50 text-emerald-700':'bg-brand-600 text-white'} font-semibold">${mySub ? `Submitted (${mySub.grade ?? 'Pending'}/${a.maxMarks})` : 'Submit Work'}</button>` : ''}
+                    ${canGrade ? `<button onclick="openGradeSubsModal('${a.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold hover:bg-brand-50">Grade Submissions</button>` : ''}
+                    ${u.role === 'parent' ? `<span class="font-semibold ${mySub?'text-emerald-600':'text-amber-600'}">${mySub ? `Child Submitted • ${mySub.grade ?? 'Pending'}/${a.maxMarks}` : 'Not Submitted Yet'}</span>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+    function openAssignmentModal() {
+      openModal(`
+        <div class="px-6 py-4 border-b flex justify-between"><h3 class="font-bold">Create Assignment</h3><button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
+        <form onsubmit="saveAssignment(event)" class="p-6 space-y-3">
+          <input name="title" required placeholder="Assignment Title" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          <div class="grid grid-cols-2 gap-3">
+            <select name="subject" class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800"><option>Mathematics</option><option>English</option><option>Physics</option><option>Chemistry</option><option>History</option></select>
+            <select name="className" class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800">${state.classes.map(c=>`<option>${c.name}</option>`).join('')}</select>
+            <input name="dueDate" type="date" required value="2026-12-28" class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+            <input name="maxMarks" type="number" required value="50" class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <textarea name="instructions" required rows="3" placeholder="Instructions..." class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800"></textarea>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Cancel</button><button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm">Publish</button></div>
+        </form>
+      `);
+    }
+    function saveAssignment(e) {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      state.assignments.unshift({ id: uid('ASG'), ...d, maxMarks: Number(d.maxMarks), teacherId: getCurrentUser().linkedId || 'T1' });
+      logAudit('LMS_CREATE', `Created assignment "${d.title}" for ${d.className}.`);
+      saveState(); closeModal(); renderMain(); showToast('Assignment published');
+    }
+    function openSubmitModal(asgId) {
+      openModal(`
+        <div class="px-6 py-4 border-b flex justify-between"><h3 class="font-bold">Submit Homework</h3><button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
+        <form onsubmit="saveSubmission(event,'${asgId}')" class="p-6 space-y-3">
+          <textarea name="content" required rows="3" placeholder="Paste your answer text or document link..." class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800"></textarea>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Cancel</button><button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm">Submit</button></div>
+        </form>
+      `);
+    }
+    function saveSubmission(e, asgId) {
+      e.preventDefault();
+      const content = new FormData(e.target).get('content');
+      const sId = getCurrentUser().linkedId || 'S1';
+      state.submissions.push({ id: uid('SUB'), assignmentId: asgId, studentId: sId, submittedAt: new Date().toISOString().slice(0, 10), content, grade: null, feedback: '' });
+      logAudit('LMS_SUBMIT', `Student ${sId} submitted assignment ${asgId}.`);
+      saveState(); closeModal(); renderMain(); showToast('Homework submitted!');
+    }
+    function openGradeSubsModal(asgId) {
+      const subs = state.submissions.filter(s => s.assignmentId === asgId);
+      const a = state.assignments.find(x => x.id === asgId);
+      openModal(`
+        <div class="px-6 py-4 border-b flex justify-between"><h3 class="font-bold">Submissions — ${a.title}</h3><button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="p-6 space-y-3 max-h-[65vh] overflow-y-auto">
+          ${subs.length ? subs.map(sub => {
+            const st = getStudentById(sub.studentId);
+            return `
+              <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+                <div class="flex justify-between text-xs font-bold"><span>${st ? st.name : sub.studentId}</span><span class="text-slate-500">${sub.submittedAt}</span></div>
+                <div class="text-xs text-slate-600 dark:text-slate-400 break-all">${sub.content}</div>
+                <form onsubmit="saveSubGrade(event,'${sub.id}')" class="flex gap-2">
+                  <input type="number" name="grade" min="0" max="${a.maxMarks}" value="${sub.grade ?? ''}" placeholder="Marks" class="w-20 px-2 py-1 text-xs rounded-lg border bg-slate-50 dark:bg-slate-800" required />
+                  <input name="feedback" value="${sub.feedback || ''}" placeholder="Feedback..." class="flex-1 px-2 py-1 text-xs rounded-lg border bg-slate-50 dark:bg-slate-800" />
+                  <button type="submit" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Save</button>
+                </form>
+              </div>
+            `;
+          }).join('') : `<p class="text-sm text-slate-500 text-center py-6">No submissions yet.</p>`}
+        </div>
+      `, 'max-w-xl');
+    }
+    function saveSubGrade(e, subId) {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      const sub = state.submissions.find(x => x.id === subId);
+      if (sub) { sub.grade = Number(d.grade); sub.feedback = d.feedback; }
+      logAudit('LMS_GRADE', `Graded submission ${subId}: ${d.grade} marks.`);
+      saveState(); renderMain(); showToast('Grade saved');
+    }
+
+    // =========================================================================
+    // MODULE 14: TRANSPORT & FLEET MANAGEMENT
+    // =========================================================================
+    function renderTransportView() {
+      const canCreate = hasPerm('transport', 'create');
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-bold tracking-tight">Transport & Fleet Management</h1>
+            ${canCreate ? `<button onclick="openVehicleModal()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-medium"><i class="fa-solid fa-plus mr-1"></i> Add Vehicle / Route</button>` : ''}
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            ${state.vehicles.map(v => `
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+                <div class="flex justify-between items-start">
+                  <div><div class="font-bold text-base">${v.route}</div><div class="text-xs text-slate-500 font-mono">${v.regNo} • ${v.model}</div></div>
+                  <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300">${v.assignedStudents.length}/${v.capacity} Seats</span>
+                </div>
+                <div class="text-xs text-slate-600 dark:text-slate-400 space-y-1">
+                  <div><i class="fa-solid fa-id-card w-4 text-slate-400"></i>Driver: <strong>${v.driver}</strong> (${v.phone})</div>
+                  <div><i class="fa-solid fa-route w-4 text-slate-400"></i>${v.stops}</div>
+                </div>
+                <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  ${v.assignedStudents.map(sid => `<span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 dark:bg-slate-800">${getStudentById(sid)?.name || sid}</span>`).join('') || '<span class="text-xs text-slate-400">No students assigned</span>'}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+    function openVehicleModal() {
+      openModal(`
+        <div class="px-6 py-4 border-b flex justify-between"><h3 class="font-bold">Add School Vehicle / Route</h3><button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
+        <form onsubmit="saveVehicle(event)" class="p-6 space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <input name="regNo" required placeholder="Reg No (e.g. KDD 123A)" class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+            <input name="model" required placeholder="Model" class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+            <input name="driver" required placeholder="Driver Name" class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+            <input name="phone" required placeholder="Driver Phone" class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <input name="route" required placeholder="Route Name" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          <input name="stops" required placeholder="Stops & Pickup Times" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          <input name="capacity" type="number" required value="30" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Cancel</button><button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm">Save Vehicle</button></div>
+        </form>
+      `);
+    }
+    function saveVehicle(e) {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      state.vehicles.push({ id: uid('BUS'), ...d, capacity: Number(d.capacity), assignedStudents: [] });
+      logAudit('TRANSPORT_ADD', `Added vehicle ${d.regNo} on ${d.route}.`);
+      saveState(); closeModal(); renderMain(); showToast('Vehicle added');
+    }
+
+    // =========================================================================
+    // MODULE 15: HOSTEL / BOARDING MANAGEMENT
+    // =========================================================================
+    function renderHostelView() {
+      const canUpdate = hasPerm('hostel', 'update');
+      return `
+        <div class="space-y-5">
+          <div class="flex items-center gap-3"><h1 class="text-2xl font-bold tracking-tight">Hostel & Boarding Management</h1>${!canUpdate ? readOnlyBadge() : ''}</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${state.hostels.map(h => {
+              const pct = Math.round((h.occupants.length / h.capacity) * 100);
+              return `
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+                  <div class="flex justify-between items-start">
+                    <div><h3 class="font-bold text-base">${h.name}</h3><p class="text-xs text-slate-500">${h.type} Dormitory • Warden: ${h.warden}</p></div>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-brand-50 text-brand-700">${h.rooms} Rooms</span>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs mb-1"><span>Occupancy</span><span class="font-bold">${h.occupants.length} / ${h.capacity} beds (${pct}%)</span></div>
+                    <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-brand-600 rounded-full" style="width:${pct}%"></div></div>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${h.occupants.map(sid => `<span class="px-2.5 py-1 rounded-lg text-xs bg-slate-100 dark:bg-slate-800 flex items-center gap-1.5">${getStudentById(sid)?.name || sid} ${canUpdate ? `<button onclick="removeHostelStudent('${h.id}','${sid}')" class="text-rose-500 hover:text-rose-700">×</button>` : ''}</span>`).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+    function removeHostelStudent(hId, sId) {
+      const h = state.hostels.find(x => x.id === hId);
+      if (h) h.occupants = h.occupants.filter(x => x !== sId);
+      logAudit('HOSTEL_DEALLOCATE', `Removed student ${sId} from ${h?.name}.`);
+      saveState(); renderMain(); showToast('Student deallocated', 'info');
+    }
+
+    // =========================================================================
+    // MODULE 16: HEALTH & MEDICAL CLINIC (INFIRMARY)
+    // =========================================================================
+    function renderHealthView() {
+      const canCreate = hasPerm('health', 'create');
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-bold tracking-tight">Health & Medical Clinic</h1>
+            ${canCreate ? `<button onclick="openClinicModal()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-medium"><i class="fa-solid fa-plus mr-1"></i> Log Clinic Visit</button>` : ''}
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 font-bold text-sm">Daily Clinic Visit Log</div>
+              <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${state.clinicVisits.map(v => `
+                  <div class="px-5 py-3.5 text-sm">
+                    <div class="flex justify-between"><strong>${getStudentById(v.studentId)?.name || v.studentId}</strong><span class="text-xs text-slate-500">${v.date}</span></div>
+                    <div class="text-xs text-slate-600 dark:text-slate-400 mt-1">${v.symptoms} — <em>${v.treatment}</em></div>
+                    <span class="inline-block mt-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full ${v.parentNotified?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}">${v.parentNotified?'Parent Notified':'Pending Notification'}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 font-bold text-sm">Student Medical Profiles</div>
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 dark:bg-slate-800/70 uppercase text-slate-500"><tr><th class="px-4 py-2.5">Student</th><th class="px-4 py-2.5">Blood</th><th class="px-4 py-2.5">Allergies</th></tr></thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  ${state.healthRecords.map(r => `<tr><td class="px-4 py-3 font-semibold">${getStudentById(r.studentId)?.name || r.studentId}</td><td class="px-4 py-3 font-bold text-rose-600">${r.bloodGroup}</td><td class="px-4 py-3">${r.allergies}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    function openClinicModal() {
+      openModal(`
+        <div class="px-6 py-4 border-b flex justify-between"><h3 class="font-bold">Log Clinic Visit</h3><button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
+        <form onsubmit="saveClinicVisit(event)" class="p-6 space-y-3">
+          <select name="studentId" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800">${state.students.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select>
+          <input name="symptoms" required placeholder="Symptoms" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          <input name="treatment" required placeholder="Treatment given" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="parentNotified" checked /> Parent Notified</label>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Cancel</button><button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm">Save Log</button></div>
+        </form>
+      `);
+    }
+    function saveClinicVisit(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.clinicVisits.unshift({ id: uid('CV'), studentId: fd.get('studentId'), date: new Date().toISOString().slice(0, 10), symptoms: fd.get('symptoms'), treatment: fd.get('treatment'), parentNotified: fd.has('parentNotified') });
+      logAudit('CLINIC_LOG', `Logged clinic visit for student ${fd.get('studentId')}.`);
+      saveState(); closeModal(); renderMain(); showToast('Clinic visit logged');
+    }
+
+    // =========================================================================
+    // MODULE 17: HR, LEAVE REQUESTS & PAYROLL
+    // =========================================================================
+    function renderHrView() {
+      const canApprove = hasPerm('hr', 'update');
+      const canApply = hasPerm('hr', 'create');
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-bold tracking-tight">HR, Leave Requests & Payroll</h1>
+            ${canApply ? `<button onclick="openLeaveModal()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-medium"><i class="fa-solid fa-plus mr-1"></i> Apply Leave</button>` : ''}
+          </div>
+          <div class="flex gap-2">
+            <button onclick="ui.hrTab='leaves'; renderMain()" class="px-4 py-2 rounded-xl text-xs font-bold ${ui.hrTab==='leaves'?'bg-brand-600 text-white':'bg-white dark:bg-slate-900 border'}">Leave Requests</button>
+            <button onclick="ui.hrTab='payroll'; renderMain()" class="px-4 py-2 rounded-xl text-xs font-bold ${ui.hrTab==='payroll'?'bg-brand-600 text-white':'bg-white dark:bg-slate-900 border'}">Monthly Payroll</button>
+          </div>
+          ${ui.hrTab === 'leaves' ? `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 dark:bg-slate-800/70 text-xs uppercase text-slate-500"><tr><th class="px-5 py-3">Staff</th><th class="px-5 py-3">Type</th><th class="px-5 py-3">Dates</th><th class="px-5 py-3">Status</th><th class="px-5 py-3 text-right">Action</th></tr></thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  ${state.leaveRequests.map(l => `<tr>
+                    <td class="px-5 py-3 font-semibold">${l.staffName}</td>
+                    <td class="px-5 py-3 text-xs">${l.type}</td>
+                    <td class="px-5 py-3 text-xs">${l.fromDate} → ${l.toDate}</td>
+                    <td class="px-5 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${l.status==='Approved'?'bg-emerald-50 text-emerald-700':l.status==='Rejected'?'bg-rose-50 text-rose-700':'bg-amber-50 text-amber-700'}">${l.status}</span></td>
+                    <td class="px-5 py-3 text-right space-x-1">${canApprove && l.status==='Pending' ? `<button onclick="setLeaveStatus('${l.id}','Approved')" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-xs">Approve</button><button onclick="setLeaveStatus('${l.id}','Rejected')" class="px-2.5 py-1 rounded bg-rose-600 text-white text-xs">Reject</button>` : '—'}</td>
+                  </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 dark:bg-slate-800/70 text-xs uppercase text-slate-500"><tr><th class="px-5 py-3">Staff</th><th class="px-5 py-3">Month</th><th class="px-5 py-3">Net Pay</th><th class="px-5 py-3">Status</th><th class="px-5 py-3 text-right">Payslip</th></tr></thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  ${state.payroll.map(p => {
+                    const net = p.basic + p.allowances - p.deductions;
+                    return `<tr>
+                      <td class="px-5 py-3 font-semibold">${p.staffName}<div class="text-xs font-normal text-slate-500">${p.role}</div></td>
+                      <td class="px-5 py-3 text-xs">${p.month}</td>
+                      <td class="px-5 py-3 font-bold">${formatCurrency(net)}</td>
+                      <td class="px-5 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${p.status==='Paid'?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}">${p.status}</span></td>
+                      <td class="px-5 py-3 text-right"><button onclick="openPayslipModal('${p.id}')" class="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold"><i class="fa-solid fa-print mr-1"></i>Print</button></td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+      `;
+    }
+    function openLeaveModal() {
+      openModal(`
+        <div class="px-6 py-4 border-b flex justify-between"><h3 class="font-bold">Apply for Leave</h3><button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
+        <form onsubmit="saveLeave(event)" class="p-6 space-y-3">
+          <select name="type" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800"><option>Sick</option><option>Casual</option><option>Annual</option></select>
+          <div class="grid grid-cols-2 gap-3"><input type="date" name="fromDate" required class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" /><input type="date" name="toDate" required class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" /></div>
+          <textarea name="reason" required rows="2" placeholder="Reason..." class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800"></textarea>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Cancel</button><button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm">Submit</button></div>
+        </form>
+      `);
+    }
+    function saveLeave(e) {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      const u = getCurrentUser();
+      state.leaveRequests.unshift({ id: uid('LV'), userId: u.id, staffName: u.name, ...d, status: 'Pending' });
+      logAudit('LEAVE_APPLY', `${u.name} applied for ${d.type} leave.`);
+      saveState(); closeModal(); renderMain(); showToast('Leave request submitted');
+    }
+    function setLeaveStatus(id, status) {
+      const l = state.leaveRequests.find(x => x.id === id);
+      if (l) l.status = status;
+      logAudit('LEAVE_DECISION', `Set leave ${id} status to ${status}.`);
+      saveState(); renderMain(); showToast(`Leave ${status}`);
+    }
+    function openPayslipModal(id) {
+      const p = state.payroll.find(x => x.id === id);
+      const net = p.basic + p.allowances - p.deductions;
+      openModal(`
+        <div id="payslipPrintArea" class="p-6 space-y-4">
+          <div class="flex justify-between border-b pb-3"><div><h2 class="text-lg font-bold text-brand-600">${state.settings.schoolName}</h2><p class="text-xs text-slate-500">Official Staff Payslip — ${p.month}</p></div><button onclick="closeModal()" class="no-print text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
+          <div class="text-sm space-y-2">
+            <div class="flex justify-between"><span>Staff Name:</span><strong>${p.staffName} (${p.role})</strong></div>
+            <div class="flex justify-between"><span>Basic Salary:</span><span>${formatCurrency(p.basic)}</span></div>
+            <div class="flex justify-between"><span>Allowances:</span><span class="text-emerald-600">+${formatCurrency(p.allowances)}</span></div>
+            <div class="flex justify-between"><span>Deductions:</span><span class="text-rose-600">-${formatCurrency(p.deductions)}</span></div>
+            <div class="flex justify-between pt-2 border-t text-base font-bold"><span>Net Pay:</span><span>${formatCurrency(net)}</span></div>
+          </div>
+          <div class="no-print flex justify-end gap-2"><button onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Close</button><button onclick="window.print()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm">Print Payslip</button></div>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // MODULE 18: PARENT-TEACHER MESSAGING & PTM SCHEDULER
+    // =========================================================================
+    function renderMessagesView() {
+      const canSend = hasPerm('messages', 'create');
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-bold tracking-tight">Messages & PTM Scheduler</h1>
+            ${canSend ? `<button onclick="openMessageModal()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-medium"><i class="fa-regular fa-paper-plane mr-1"></i> New Message</button>` : ''}
+          </div>
+          <div class="flex gap-2">
+            <button onclick="ui.msgTab='inbox'; renderMain()" class="px-4 py-2 rounded-xl text-xs font-bold ${ui.msgTab==='inbox'?'bg-brand-600 text-white':'bg-white dark:bg-slate-900 border'}">Inbox (${state.messages.length})</button>
+            <button onclick="ui.msgTab='ptm'; renderMain()" class="px-4 py-2 rounded-xl text-xs font-bold ${ui.msgTab==='ptm'?'bg-brand-600 text-white':'bg-white dark:bg-slate-900 border'}">PTM Slots</button>
+          </div>
+          ${ui.msgTab === 'inbox' ? `
+            <div class="space-y-3">
+              ${state.messages.map(m => `
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                  <div class="flex justify-between text-xs mb-1"><span class="font-bold">${m.sender} → ${m.recipient}</span><span class="text-slate-400">${m.timestamp}</span></div>
+                  <div class="font-semibold text-sm text-brand-600 dark:text-brand-400">${m.subject}</div>
+                  <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">${m.body}</p>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              ${state.ptmSlots.map(s => `
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-2">
+                  <div class="font-bold text-sm">${s.date} • ${s.time}</div>
+                  <div class="text-xs text-slate-500">Teacher: ${s.teacher}</div>
+                  ${s.status === 'Booked'
+                    ? `<div class="text-xs font-semibold text-emerald-600"><i class="fa-solid fa-check-circle mr-1"></i>Booked: ${s.bookedBy}</div>`
+                    : `<button onclick="bookPtmSlot('${s.id}')" class="w-full py-1.5 rounded-lg bg-brand-600 text-white text-xs font-semibold">Book Slot</button>`
+                  }
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+    function openMessageModal() {
+      openModal(`
+        <div class="px-6 py-4 border-b flex justify-between"><h3 class="font-bold">Send Message</h3><button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
+        <form onsubmit="saveMessage(event)" class="p-6 space-y-3">
+          <input name="recipient" required placeholder="Recipient Name" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          <input name="subject" required placeholder="Subject" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          <textarea name="body" required rows="3" placeholder="Message..." class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800"></textarea>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Cancel</button><button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm">Send</button></div>
+        </form>
+      `);
+    }
+    function saveMessage(e) {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      const u = getCurrentUser();
+      state.messages.unshift({ id: uid('MSG'), sender: u.name, senderRole: u.role, ...d, timestamp: new Date().toISOString().replace('T',' ').slice(0,16), read: false });
+      logAudit('MSG_SEND', `Sent message "${d.subject}" to ${d.recipient}.`);
+      saveState(); closeModal(); renderMain(); showToast('Message sent');
+    }
+    function bookPtmSlot(id) {
+      const s = state.ptmSlots.find(x => x.id === id);
+      if (s) { s.status = 'Booked'; s.bookedBy = getCurrentUser().name; }
+      logAudit('PTM_BOOK', `Booked PTM slot ${s?.date} ${s?.time}.`);
+      saveState(); renderMain(); showToast('PTM slot booked!');
+    }
+
+    // =========================================================================
+    // MODULE 19: INVENTORY & ASSET MANAGEMENT
+    // =========================================================================
+    function renderInventoryView() {
+      const canUpdate = hasPerm('inventory', 'update');
+      const items = state.inventory.filter(i => !ui.invSearch || i.item.toLowerCase().includes(ui.invSearch.toLowerCase()));
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-bold tracking-tight">Inventory & Asset Management</h1>
+            <input type="text" value="${ui.invSearch}" oninput="ui.invSearch=this.value; renderMain()" placeholder="Search assets..." class="px-3 py-2 text-sm bg-white dark:bg-slate-900 border rounded-xl" />
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 dark:bg-slate-800/70 text-xs uppercase text-slate-500"><tr><th class="px-5 py-3">Item</th><th class="px-5 py-3">Category</th><th class="px-5 py-3">Location</th><th class="px-5 py-3">Stock</th><th class="px-5 py-3 text-right">Adjust</th></tr></thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${items.map(i => {
+                  const low = i.quantity <= i.minStock;
+                  return `<tr>
+                    <td class="px-5 py-3 font-semibold">${i.item} ${low ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">LOW</span>' : ''}</td>
+                    <td class="px-5 py-3 text-xs">${i.category}</td>
+                    <td class="px-5 py-3 text-xs text-slate-500">${i.location}</td>
+                    <td class="px-5 py-3 font-bold ${low?'text-rose-600':''}">${i.quantity}</td>
+                    <td class="px-5 py-3 text-right space-x-1">${canUpdate ? `<button onclick="adjInv('${i.id}',-1)" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-bold">-</button><button onclick="adjInv('${i.id}',1)" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-bold">+</button>` : '—'}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+    function adjInv(id, delta) {
+      const i = state.inventory.find(x => x.id === id);
+      if (i) i.quantity = Math.max(0, i.quantity + delta);
+      logAudit('INVENTORY_ADJ', `Adjusted ${i?.item} stock by ${delta > 0 ? '+'+delta : delta}.`);
+      saveState(); renderMain();
+    }
+
+    // =========================================================================
+    // MODULE 20: DISCIPLINARY & MERIT POINTS
+    // =========================================================================
+    function renderDisciplineView() {
+      const canCreate = hasPerm('discipline', 'create');
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-bold tracking-tight">Disciplinary & Merit Points</h1>
+            ${canCreate ? `<button onclick="openDisciplineModal()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-medium"><i class="fa-solid fa-plus mr-1"></i> Log Incident / Merit</button>` : ''}
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 dark:bg-slate-800/70 text-xs uppercase text-slate-500"><tr><th class="px-5 py-3">Student</th><th class="px-5 py-3">Type</th><th class="px-5 py-3">Points</th><th class="px-5 py-3">Details</th><th class="px-5 py-3">Date</th></tr></thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${state.disciplineLogs.map(d => `<tr>
+                  <td class="px-5 py-3 font-semibold">${getStudentById(d.studentId)?.name || d.studentId}</td>
+                  <td class="px-5 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${d.type==='Merit'?'bg-emerald-50 text-emerald-700':d.type==='Major'?'bg-rose-50 text-rose-700':'bg-amber-50 text-amber-700'}">${d.type}</span></td>
+                  <td class="px-5 py-3 font-bold ${d.points>0?'text-emerald-600':'text-rose-600'}">${d.points>0?'+'+d.points:d.points}</td>
+                  <td class="px-5 py-3 text-xs">${d.description} <em class="text-slate-400">(${d.actionTaken})</em></td>
+                  <td class="px-5 py-3 text-xs text-slate-500">${d.date}</td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+    function openDisciplineModal() {
+      openModal(`
+        <div class="px-6 py-4 border-b flex justify-between"><h3 class="font-bold">Log Conduct Record</h3><button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
+        <form onsubmit="saveDiscipline(event)" class="p-6 space-y-3">
+          <select name="studentId" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800">${state.students.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select>
+          <div class="grid grid-cols-2 gap-3">
+            <select name="type" class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800"><option>Merit</option><option>Minor</option><option>Major</option></select>
+            <input name="points" type="number" required value="5" placeholder="Points (+/-)" class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <input name="description" required placeholder="Description" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          <input name="actionTaken" required placeholder="Action Taken" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Cancel</button><button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm">Save</button></div>
+        </form>
+      `);
+    }
+    function saveDiscipline(e) {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      state.disciplineLogs.unshift({ id: uid('DIS'), ...d, points: Number(d.points), category: d.type, date: new Date().toISOString().slice(0,10), loggedBy: getCurrentUser().name });
+      logAudit('DISCIPLINE_LOG', `Logged ${d.type} (${d.points} pts) for student ${d.studentId}.`);
+      saveState(); closeModal(); renderMain(); showToast('Conduct record logged');
+    }
+
+    // =========================================================================
+    // MODULE 21: EVENTS CALENDAR & SCHOOL ACTIVITIES
+    // =========================================================================
+    function renderCalendarView() {
+      const canCreate = hasPerm('calendar', 'create');
+      const events = state.events.filter(e => ui.calendarFilter === 'All' || e.type === ui.calendarFilter);
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-bold tracking-tight">Events Calendar & Activities</h1>
+            <div class="flex gap-2">
+              <select onchange="ui.calendarFilter=this.value; renderMain()" class="px-3 py-2 text-sm bg-white dark:bg-slate-900 border rounded-xl">
+                <option value="All">All Categories</option><option>Academic</option><option>Sports</option><option>Finance</option><option>Meeting</option><option>Holiday</option>
+              </select>
+              ${canCreate ? `<button onclick="openEventModal()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-medium"><i class="fa-solid fa-plus mr-1"></i> Add Event</button>` : ''}
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${events.map(ev => `
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex gap-4 items-center">
+                <div class="w-14 h-14 rounded-2xl bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 flex flex-col items-center justify-center shrink-0">
+                  <span class="text-[10px] font-bold uppercase">${ev.date.slice(5,7)}</span>
+                  <span class="text-lg font-extrabold leading-none">${ev.date.slice(8,10)}</span>
+                </div>
+                <div class="min-w-0">
+                  <span class="text-[10px] font-bold uppercase text-brand-600">${ev.type}</span>
+                  <h3 class="font-bold text-sm truncate">${ev.title}</h3>
+                  <div class="text-xs text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i>${ev.location || 'Campus'}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+    function openEventModal() {
+      openModal(`
+        <div class="px-6 py-4 border-b flex justify-between"><h3 class="font-bold">Add School Event</h3><button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
+        <form onsubmit="saveEvent(event)" class="p-6 space-y-3">
+          <input name="title" required placeholder="Event Title" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          <div class="grid grid-cols-2 gap-3">
+            <input name="date" type="date" required value="2027-01-15" class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+            <select name="type" class="px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800"><option>Academic</option><option>Sports</option><option>Meeting</option><option>Holiday</option></select>
+          </div>
+          <input name="location" placeholder="Location" value="Assembly Hall" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" />
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Cancel</button><button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm">Add</button></div>
+        </form>
+      `);
+    }
+    function saveEvent(e) {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      state.events.push({ id: uid('EV'), ...d });
+      logAudit('EVENT_CREATE', `Scheduled event "${d.title}" on ${d.date}.`);
+      saveState(); closeModal(); renderMain(); showToast('Event added to calendar');
+    }
+
+    // =========================================================================
+    // MODULE 22: CERTIFICATES & DOCUMENT GENERATOR
+    // =========================================================================
+    function renderCertificatesView() {
+      const s = getStudentById(ui.certTargetId) || state.students[0];
+      const certTitles = {
+        Bonafide: 'Bonafide Student Certificate',
+        Transfer: 'Transfer / Leaving Certificate',
+        Award: 'Certificate of Excellence'
+      };
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-bold tracking-tight">Certificates & Document Generator</h1>
+            <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-medium no-print"><i class="fa-solid fa-print mr-1"></i> Print Certificate</button>
+          </div>
+          <div class="bg-white dark:bg-slate-900 border rounded-2xl p-4 flex flex-wrap gap-3 no-print">
+            <select onchange="ui.certType=this.value; renderMain()" class="px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border rounded-xl">
+              <option value="Bonafide" ${ui.certType==='Bonafide'?'selected':''}>Bonafide Student Certificate</option>
+              <option value="Transfer" ${ui.certType==='Transfer'?'selected':''}>Transfer Certificate</option>
+              <option value="Award" ${ui.certType==='Award'?'selected':''}>Award of Excellence</option>
+            </select>
+            <select onchange="ui.certTargetId=this.value; renderMain()" class="px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border rounded-xl">
+              ${getScopedStudents().map(st => `<option value="${st.id}" ${s?.id===st.id?'selected':''}>${st.name} (${st.className})</option>`).join('')}
+            </select>
+          </div>
+          <div id="certPrintArea" class="bg-white text-slate-900 border-8 border-double border-indigo-900 rounded-2xl p-10 max-w-3xl mx-auto text-center shadow-lg space-y-6">
+            <div class="text-xs font-bold uppercase tracking-[0.3em] text-indigo-700">${state.settings.schoolName}</div>
+            <h2 class="text-3xl font-extrabold tracking-tight text-slate-900">${certTitles[ui.certType]}</h2>
+            <p class="text-base leading-relaxed text-slate-700 max-w-xl mx-auto">
+              This is to certify that <strong class="text-lg underline decoration-indigo-500">${s?.name || 'Student'}</strong>
+              (Admission ID: <strong>${s?.studentId || 'N/A'}</strong>) of <strong>${s?.className || 'N/A'}</strong>
+              ${ui.certType === 'Bonafide' ? 'is a bonafide, duly enrolled student of this institution for the academic year ' + state.settings.academicYear + '.' :
+                ui.certType === 'Transfer' ? 'has successfully cleared all academic and financial obligations and is granted this Transfer Certificate.' :
+                'is hereby commended for outstanding academic performance, leadership, and exemplary conduct.'}
+            </p>
+            <div class="pt-10 flex justify-between text-sm font-semibold text-slate-600 max-w-lg mx-auto">
+              <div class="border-t border-slate-400 pt-2 px-6">Principal Signature</div>
+              <div class="border-t border-slate-400 pt-2 px-6">Date: ${new Date().toISOString().slice(0,10)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MODULE 10: ACCESS CONTROL & USERS (ADMIN ONLY RBAC CENTER)
+    // =========================================================================
+    function renderRbacView() {
+      const tabs = [
+        { id: 'users', label: 'User Accounts', icon: 'fa-users-gear' },
+        { id: 'matrix', label: 'Permission Matrix', icon: 'fa-table-cells' },
+        { id: 'audit', label: 'Audit Log', icon: 'fa-clock-rotate-left' }
+      ];
+
+      let content = '';
+      if (ui.rbacTab === 'users') {
+        content = `
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="font-bold text-base">User Accounts (${state.users.length})</h2>
+                <p class="text-xs text-slate-500">Manage credentials, roles, and active status.</p>
+              </div>
+              <button onclick="openUserModal()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold flex items-center gap-1.5">
+                <i class="fa-solid fa-plus"></i> Add User
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 dark:bg-slate-800/70 text-xs uppercase text-slate-500">
+                  <tr>
+                    <th class="px-5 py-3">User</th>
+                    <th class="px-5 py-3">Email</th>
+                    <th class="px-5 py-3">Role</th>
+                    <th class="px-5 py-3">Status</th>
+                    <th class="px-5 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  ${state.users.map(u => {
+                    const meta = ROLE_META[u.role] || { label: u.role, badge: 'bg-slate-100 text-slate-700' };
+                    return `
+                      <tr>
+                        <td class="px-5 py-3 font-semibold">${u.name}</td>
+                        <td class="px-5 py-3 text-xs text-slate-500 font-mono">${u.email}</td>
+                        <td class="px-5 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${meta.badge}">${meta.label}</span></td>
+                        <td class="px-5 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.status==='Active'?'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300':'bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300'}">${u.status}</span></td>
+                        <td class="px-5 py-3 text-right space-x-1.5">
+                          <button onclick="openUserModal('${u.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 text-xs font-semibold">Edit</button>
+                          <button onclick="toggleUserStatus('${u.id}')" class="px-2.5 py-1 rounded-lg ${u.status==='Active'?'bg-rose-50 text-rose-600 dark:bg-rose-900/20':'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20'} text-xs font-semibold">${u.status==='Active'?'Disable':'Enable'}</button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else if (ui.rbacTab === 'matrix') {
+        content = `
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+              <h2 class="font-bold text-base">Live Permission Matrix</h2>
+              <p class="text-xs text-slate-500">Toggle Read (R), Create (C), Update (U), and Delete (D) permissions per role in real time.</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 dark:bg-slate-800/70 uppercase text-slate-500">
+                  <tr>
+                    <th class="px-4 py-3 sticky left-0 bg-slate-50 dark:bg-slate-800/70">Module</th>
+                    ${ROLES.map(r => `<th class="px-3 py-3 text-center">${r}</th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  ${ALL_MODULES.map(mod => `
+                    <tr>
+                      <td class="px-4 py-2.5 font-semibold whitespace-nowrap sticky left-0 bg-white dark:bg-slate-900">${mod.label}</td>
+                      ${ROLES.map(r => {
+                        const p = (state.rolePermissions[r] && state.rolePermissions[r][mod.id]) || none();
+                        return `
+                          <td class="px-2 py-2 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                              ${['read','create','update','delete'].map(act => `
+                                <label class="inline-flex items-center gap-0.5 cursor-pointer px-1 py-0.5 rounded ${p[act]?'bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300':'text-slate-400'}">
+                                  <input type="checkbox" ${p[act]?'checked':''} onchange="togglePermission('${r}','${mod.id}','${act}',this.checked)" class="accent-brand-600" />
+                                  <span class="uppercase font-bold text-[9px]">${act[0]}</span>
+                                </label>
+                              `).join('')}
+                            </div>
+                          </td>
+                        `;
+                      }).join('')}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else {
+        const logs = state.auditLogs.filter(l => {
+          const matchRole = ui.auditRole === 'All' || l.role === ui.auditRole;
+          const q = ui.auditSearch.toLowerCase();
+          const matchQ = !q || l.action.toLowerCase().includes(q) || l.details.toLowerCase().includes(q) || l.user.toLowerCase().includes(q);
+          return matchRole && matchQ;
+        });
+        content = `
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="font-bold text-base">Security Audit Log</h2>
+                <p class="text-xs text-slate-500">Showing ${logs.length} of ${state.auditLogs.length} events.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <input type="text" value="${ui.auditSearch}" oninput="ui.auditSearch=this.value; renderMain()" placeholder="Filter logs..." class="px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border rounded-xl" />
+                <select onchange="ui.auditRole=this.value; renderMain()" class="px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border rounded-xl">
+                  <option value="All" ${ui.auditRole==='All'?'selected':''}>All Roles</option>
+                  ${ROLES.map(r => `<option value="${r}" ${ui.auditRole===r?'selected':''}>${r.toUpperCase()}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 dark:bg-slate-800/70 uppercase text-slate-500">
+                  <tr>
+                    <th class="px-4 py-2.5">Timestamp</th>
+                    <th class="px-4 py-2.5">User</th>
+                    <th class="px-4 py-2.5">Action</th>
+                    <th class="px-4 py-2.5">Details</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  ${logs.map(l => `
+                    <tr>
+                      <td class="px-4 py-2.5 font-mono text-slate-500 whitespace-nowrap">${l.timestamp}</td>
+                      <td class="px-4 py-2.5 font-semibold whitespace-nowrap">${l.user} <span class="text-[10px] uppercase text-slate-400">(${l.role})</span></td>
+                      <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono font-bold text-[10px]">${l.action}</span></td>
+                      <td class="px-4 py-2.5 text-slate-600 dark:text-slate-400">${l.details}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-5">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight">Access Control & Security (RBAC)</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Admin-only command center for users, role permissions, and security auditing.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+            ${tabs.map(t => `<button onclick="ui.rbacTab='${t.id}'; renderMain()" class="px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 ${ui.rbacTab===t.id?'bg-brand-600 text-white':'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'}"><i class="fa-solid ${t.icon}"></i>${t.label}</button>`).join('')}
+          </div>
+          ${content}
+        </div>
+      `;
+    }
+
+    function togglePermission(role, module, action, allowed) {
+      if (!state.rolePermissions[role]) state.rolePermissions[role] = {};
+      if (!state.rolePermissions[role][module]) state.rolePermissions[role][module] = none();
+      state.rolePermissions[role][module][action] = allowed;
+      logAudit('RBAC_PERM_CHANGE', `Set ${role}.${module}.${action} = ${allowed}.`);
+      saveState();
+      renderSidebar();
+      showToast(`Updated ${role} permission for ${module} (${action})`);
+    }
+
+    function openUserModal(id = null) {
+      const u = id ? state.users.find(x => x.id === id) : { name: '', email: '', password: 'user123', role: 'teacher', status: 'Active' };
+      openModal(`
+        <div class="px-6 py-4 border-b flex justify-between"><h3 class="font-bold">${id?'Edit':'Create'} User Account</h3><button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
+        <form onsubmit="saveUserAccount(event, '${id||''}')" class="p-6 space-y-4">
+          <div><label class="text-xs text-slate-500">Full Name *</label><input name="name" required value="${u.name}" class="mt-1 w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" /></div>
+          <div><label class="text-xs text-slate-500">Email *</label><input type="email" name="email" required value="${u.email}" class="mt-1 w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" /></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="text-xs text-slate-500">Password *</label><input name="password" required value="${u.password}" class="mt-1 w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800 font-mono" /></div>
+            <div><label class="text-xs text-slate-500">Role</label><select name="role" class="mt-1 w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800">${ROLES.map(r=>`<option value="${r}" ${u.role===r?'selected':''}>${r.toUpperCase()}</option>`).join('')}</select></div>
+          </div>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Cancel</button><button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm">Save User</button></div>
+        </form>
+      `);
+    }
+
+    function saveUserAccount(e, id) {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      if (id) {
+        const idx = state.users.findIndex(u => u.id === id);
+        if (idx > -1) state.users[idx] = { ...state.users[idx], ...d };
+        logAudit('USER_UPDATE', `Updated user account ${d.email} (role: ${d.role}).`);
+      } else {
+        state.users.unshift({ id: uid('U'), status: 'Active', linkedId: null, ...d });
+        logAudit('USER_CREATE', `Created user account ${d.email} (role: ${d.role}).`);
+      }
+      saveState(); closeModal(); renderSidebar(); renderMain(); showToast('User account saved');
+    }
+
+    function toggleUserStatus(id) {
+      if (id === session.userId) { showToast('You cannot deactivate your own active account.', 'error'); return; }
+      const u = state.users.find(x => x.id === id);
+      if (!u) return;
+      u.status = u.status === 'Active' ? 'Inactive' : 'Active';
+      logAudit('USER_STATUS', `Set ${u.email} status to ${u.status}.`);
+      saveState(); renderMain(); showToast(`User ${u.status.toLowerCase()}`);
+    }
+
+    // =========================================================================
+    // MODULE 11: SETTINGS
+    // =========================================================================
+    function renderSettingsView() {
+      const s = state.settings;
+      return `
+        <div class="space-y-6 max-w-3xl">
+          <h1 class="text-2xl font-bold tracking-tight">System Settings</h1>
+          <form onsubmit="saveSettings(event)" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="font-bold text-base">School Profile & Branding</h2>
+              <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
+                Live Branding: <strong id="schoolNamePreview">${s.schoolName}</strong>
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="text-xs text-slate-500">School Name (updates header, login & documents)</label>
+                <input name="schoolName" value="${s.schoolName}" oninput="applySchoolBranding(this.value)" class="mt-1 w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" required />
+              </div>
+              <div><label class="text-xs text-slate-500">Academic Year</label><input name="academicYear" value="${s.academicYear}" class="mt-1 w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" /></div>
+              <div><label class="text-xs text-slate-500">Current Term</label><select name="term" class="mt-1 w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800"><option ${s.term==='Term 1'?'selected':''}>Term 1</option><option ${s.term==='Term 2'?'selected':''}>Term 2</option><option ${s.term==='Term 3'?'selected':''}>Term 3</option></select></div>
+              <div><label class="text-xs text-slate-500">Phone</label><input name="phone" value="${s.phone}" class="mt-1 w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800" /></div>
+            </div>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 text-white text-sm font-medium">Save Settings</button>
+          </form>
+
+          <div class="bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-900/50 rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+            <div><h2 class="font-bold text-rose-700 dark:text-rose-400">Reset All Demo Data & RBAC Matrix</h2><p class="text-xs text-rose-600/80">Restores default users, permissions, audit logs, and school records.</p></div>
+            <button onclick="resetDemoData()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-medium">Reset Demo Data</button>
+          </div>
+        </div>
+      `;
+    }
+    function saveSettings(e) {
+      e.preventDefault();
+      state.settings = { ...state.settings, ...Object.fromEntries(new FormData(e.target)) };
+      logAudit('SETTINGS_UPDATE', `Updated school profile settings (${state.settings.schoolName}).`);
+      saveState();
+      applySchoolBranding();
+      renderSidebar();
+      showToast(`Settings saved — branding updated to "${state.settings.schoolName}"`);
+    }
+    function resetDemoData() {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(SESSION_KEY);
+      state = structuredClone(DEFAULT_STATE);
+      session = null;
+      bootApp();
+      showToast('Demo data reset to defaults', 'info');
+    }
+
+    // =========================================================================
+    // BOOTSTRAP
+    // =========================================================================
+    function bootApp() {
+      applyTheme();
+      applySchoolBranding();
+      const loginEl = document.getElementById('loginScreen');
+      const appEl = document.getElementById('appShell');
+      if (!session || !getCurrentUser()) {
+        loginEl.classList.remove('hidden');
+        appEl.classList.add('hidden');
+        renderLoginScreen();
+      } else {
+        loginEl.classList.add('hidden');
+        appEl.classList.remove('hidden');
+        renderSidebar();
+        renderMain();
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#globalSearchInput') && !e.target.closest('#globalSearchResults')) {
+        document.getElementById('globalSearchResults').classList.add('hidden');
+      }
+      if (!e.target.closest('#notifDropdown') && !e.target.closest('button[onclick="toggleNotifications()"]')) {
+        document.getElementById('notifDropdown').classList.add('hidden');
+      }
+    });
+
+    bootApp();
+  </script>
+</body>
+</html>

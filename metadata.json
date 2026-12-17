@@ -1,0 +1,8 @@
+{
+  "name": "EduCore Smart SMS",
+  "description": "Role-based school management system with intelligent academic risk detection, automated drafting, and role-scoped AI insights.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
